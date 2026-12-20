@@ -36,7 +36,7 @@ a{color:var(--go)}a.btn{display:grid;place-items:center;min-height:44px;border-r
 .set{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 52px 44px;gap:8px;align-items:center}
 .set input{text-align:center;font-weight:800}
 .set .ok{padding:0;font-size:1.25rem}.set .ok[aria-pressed=true]{background:var(--go);color:var(--dark)}
-.set .x{padding:0;background:none;color:var(--dim)}
+.x{padding:0;width:44px;flex:none;background:none;color:var(--dim);font-size:1.125rem}
 .head{font-size:0.875rem;color:var(--dim);text-align:center}
 #dock{position:fixed;inset:auto 0 0;z-index:5;background:#1d0c18;padding-bottom:env(safe-area-inset-bottom,0px)}
 #dock>*{max-width:760px;margin:auto;padding:8px 16px}
@@ -50,15 +50,15 @@ summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{padding-inline:2px;font-size:min(1rem,4.4vw);background:none;color:var(--dim)}nav [aria-current=page]{background:var(--in);color:var(--ink)}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:20px}
-dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}
+dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}.top{position:sticky;top:-20px;z-index:1;margin:-20px -20px 0;padding:14px 12px 6px 20px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card)}
 #list button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px}
-#note{color:var(--ink);background:#8e2f3c;padding:10px 16px;text-align:center}
+#note{color:var(--ink);background:#8e2f3c;padding:4px 8px 4px 16px;display:flex;align-items:center;justify-content:space-between;min-height:48px}#note .x{color:inherit}
 #hero,#boss{animation:lift 1.6s steps(2) infinite}@keyframes lift{50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#hero,#boss{animation:none}}
 </style></head><body>
 <header id="scene"></header>
 <div id="hud"><div></div></div>
-<p id="note" role="status" hidden></p>
+<div id="note" hidden><span role="status"></span><button class="x" data-a="hush" aria-label="Masquer ce message">✕</button></div>
 <main></main>
 <div id="dock">
   <nav aria-label="Navigation"><button data-a="tab" data-v="seance">Séance</button><button data-a="tab" data-v="quetes">Quêtes</button><button data-a="tab" data-v="heros">Héros</button><button data-a="tab" data-v="journal">Journal</button></nav>
@@ -70,6 +70,7 @@ dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}
 {
 const $ = q => document.querySelector(q), main = $('main'), dlg = $('#dlg'), box = $('#dlg>div');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const X = (a, label) => `<button class="x" data-a="${a}" aria-label="${label}">✕</button>`;
 const fmt = n => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 let storageOk = true;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('rpgym.' + k)) ?? d; } catch { return d; } };
@@ -79,7 +80,7 @@ let cloud = load('cloud', {});     // dernière copie connue de la base
 let pending = load('pending', {}); // id -> séance à envoyer, ou null si à supprimer
 let cur = load('current', null), walk = load('walk', null), timer = load('timer', {});
 timer = { len: timer.len || 90, end: timer.end || 0, left: timer.left ?? (timer.len || 90) }; // end > 0 : en marche ; sinon left = temps restant en pause
-let tab = 'seance', rich = [], sides = [], prefs = {}, adv, col = null, syncing = false, dbErr = '';
+let tab = 'seance', rich = [], sides = [], prefs = {}, adv, col = null, syncing = false, dbErr = '', hushed = '';
 
 /* ---------- données ---------- */
 const compute = () => {
@@ -100,7 +101,7 @@ async function sync() {
     }
     dbErr = '';
   } catch (e) {
-    dbErr = e?.code === 'quota_exceeded' ? 'Base pleine : supprime d’anciennes séances.' : 'Synchronisation en attente. Tes séances restent sur cet appareil.';
+    dbErr = e?.code === 'quota_exceeded' ? 'Base pleine : supprime d’anciennes séances.' : 'Synchronisation en attente. Séances gardées sur cet appareil.';
   }
   syncing = false; note();
 }
@@ -108,7 +109,7 @@ async function connect() {
   if (!window.claude?.use) { navigator.storage?.persist?.().catch(() => {}); return; } // hors claude.ai : stockage local seul
   const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
   const id = await user?.id();
-  if (!db || !id) { dbErr = 'Mode local : les séances restent sur cet appareil.'; return note(); }
+  if (!db || !id) { dbErr = 'Séances gardées sur cet appareil seulement.'; return note(); }
   col = db.collection('data/users/' + id);
   col.onSnapshot(snap => {
     if (snap.metadata.fromCache) return;
@@ -119,8 +120,8 @@ async function connect() {
   sync();
 }
 function note() {
-  const m = !storageOk && !col ? 'Sauvegarde impossible dans ce navigateur : tes données seront perdues.' : dbErr;
-  $('#note').textContent = m; $('#note').hidden = !m;
+  const lost = !storageOk && !col, m = lost ? 'Sauvegarde impossible dans ce navigateur : tes données seront perdues.' : dbErr;
+  $('#note span').textContent = m; $('#note').hidden = !m || (!lost && m === hushed); $('#note .x').hidden = lost;
 }
 
 /* ---------- décor ---------- */
@@ -170,18 +171,20 @@ function hud() {
 const questList = (type, keep = () => true) => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).filter(keep).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? '✓ ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
 
 const isEasy = () => prefs.level === 'new';
-const WORDS = '<details><summary>Les mots de la salle</summary><div><p><b>Répétition :</b> un mouvement complet, aller et retour.</p><p><b>Série :</b> plusieurs répétitions à la suite, sans s’arrêter.</p><p><b>Repos :</b> la pause entre deux séries. Elle fait partie de l’entraînement.</p><p><b>Charge :</b> le poids affiché sur la machine, la barre ou l’haltère.</p></div></details>';
-const welcome = () => `<section><h2>Par où commencer ?</h2><p>L’app choisit les exercices et te guide, une série à la fois.</p>
-  <button data-a="level" data-v="new" class="go" style="text-align:left;padding:16px"><span class="px">Je débute ou je reprends</span><br>Machines simples, séances courtes, 2 à 3 fois par semaine</button>
-  <button data-a="level" data-v="reg" style="text-align:left;padding:16px"><span class="px">Je m’entraîne déjà</span><br>Séances par groupe musculaire, barres et haltères</button>
-  <p><small>Problème cardiaque, blessure, grossesse ou longue inactivité : demande d’abord un avis médical. Tu pourras changer de parcours à tout moment.</small></p></section>`;
-const bossCard = () => { const b = adv.boss; return `<section><h2>${b.dead ? 'Boss vaincu' : 'Boss de la semaine'}</h2><div class="card"><div class="row"><h3>${b.name}</h3><b>${b.dead ? 'Le prochain arrive lundi' : `${b.left} / ${b.hp} PV`}</b></div>${b.dead ? '' : `<div class="bar"><i style="width:${b.left / b.hp * 100}%"></i></div><small>Série validée : 10 dégâts. Record battu : +40, coup critique. Le vaincre donne 200 XP et un objet épique ou légendaire.</small>`}</div>
-  <div class="card"><div class="row"><h3>Flamme : ${adv.flame} semaine${adv.flame > 1 ? 's' : ''}</h3><b>${Math.min(2, adv.weekSessions)} / 2 séances</b></div><small>${adv.weekSessions >= 2 ? 'Flamme entretenue cette semaine.' : 'Deux séances par semaine suffisent à l’entretenir.'} ${adv.shields ? `Boucliers contre une semaine ratée : ${adv.shields}.` : 'Un bouclier est gagné toutes les 4 semaines.'}</small></div></section>`; };
+const WORDS = '<details><summary>Les mots de la salle</summary><div><p><b>Répétition :</b> un mouvement complet.</p><p><b>Série :</b> des répétitions sans pause.</p><p><b>Repos :</b> la pause entre deux séries.</p><p><b>Charge :</b> le poids utilisé.</p></div></details>';
+const RULES = '<details><summary>Règles du jeu</summary><div><p><b>Quêtes :</b> validées seules en fin de séance. Un jour de repos ne fait rien perdre.</p><p><b>Boss :</b> 10 dégâts par série, 40 de plus par record, 20 par quête annexe. Victoire : 200 XP et un objet épique ou légendaire.</p><p><b>Flamme :</b> elle monte avec 2 séances par semaine. Une semaine ratée la réduit de moitié.</p><p><b>Bouclier :</b> gagné toutes les 4 semaines, il absorbe une semaine ratée.</p><p><b>Butin :</b> un objet par séance. Un doublon donne 25 XP.</p><p><b>Hauts faits :</b> 50 XP et un titre chacun.</p></div></details>';
+const welcome = () => `<section><h2>Par où commencer ?</h2>
+  <button data-a="level" data-v="new" class="go" style="text-align:left;padding:16px"><span class="px">Je débute ou je reprends</span><br>2 à 3 séances courtes par semaine, sur machines</button>
+  <button data-a="level" data-v="reg" style="text-align:left;padding:16px"><span class="px">Je m’entraîne déjà</span><br>Séances par muscle, barres et haltères</button>
+  <small>Modifiable à tout moment.</small>
+  <small>Problème cardiaque, blessure, grossesse ou longue inactivité : avis médical d’abord.</small></section>`;
+const bossCard = () => { const b = adv.boss; return `<section><h2>${b.dead ? 'Boss vaincu' : 'Boss de la semaine'}</h2><div class="card"><div class="row"><h3>${b.name}</h3><b>${b.dead ? 'Le prochain arrive lundi' : `${b.left} / ${b.hp} PV`}</b></div>${b.dead ? '' : `<div class="bar"><i style="width:${b.left / b.hp * 100}%"></i></div>`}</div>
+  <div class="card"><div class="row"><h3>Flamme : ${adv.flame} semaine${adv.flame > 1 ? 's' : ''}</h3><b>${Math.min(2, adv.weekSessions)} / 2 séances</b></div>${adv.shields ? `<small>Boucliers : ${adv.shields}</small>` : ''}</div></section>`; };
 // Bonus promis si la séance a lieu aujourd'hui
 function bonusText() {
   if (!rich.length) return '';
   const gap = dayNum(Date.now()) - dayNum(rich.at(-1).t);
-  return gap >= 6 ? 'Bonus de retour prêt : +100 XP, et +50 % d’XP de séance.' : gap >= 2 ? `XP de repos prête : +${Math.min(2, gap - 1) * 25} % sur ta séance.` : '';
+  return gap >= 6 ? 'Bonus de retour : +100 XP et +50 %' : gap >= 2 ? `Bonus de repos : +${Math.min(2, gap - 1) * 25} % d’XP` : '';
 }
 function home() {
   if (!prefs.level && !rich.length) return welcome();
@@ -189,9 +192,9 @@ function home() {
   const others = Object.entries(PROGRAMS).filter(([k, v]) => k !== r.key && (easy || !v.easy));
   return `<section><h2>${r.rest ? 'Repos conseillé' : easy ? 'Ta prochaine séance' : 'Séance du jour : ' + p.name}</h2><p>${r.why}</p>
   ${bonusText() ? `<b style="color:var(--go)">${bonusText()}</b>` : ''}
-  <div class="card">${r.rest || easy ? `<h3>${r.rest ? 'Prochaine séance : ' : ''}${p.name}</h3>` : ''}<p>Environ ${minutes(ex)} min, ${ex.length} exercices</p><ul>${ex.map(e => `<li class="row" style="flex-wrap:nowrap"><span>${e.n}</span><b style="text-align:right">${easy ? `${e.sets.length} séries` : `${e.sets.length} × ${e.sets[0].r}${e.sets[0].kg ? ` à ${fmt(e.sets[0].kg)} kg` : ''}`}</b></li>`).join('')}</ul>
+  <div class="card">${r.rest || easy ? `<h3>${r.rest ? 'Prochaine séance : ' : ''}${p.name}</h3>` : ''}<details><summary>${minutes(ex)} min environ, ${ex.length} exercices</summary><div><ul>${ex.map(e => `<li class="row" style="flex-wrap:nowrap"><span>${e.n}</span><b style="text-align:right">${easy ? `${e.sets.length} séries` : `${e.sets.length} × ${e.sets[0].r}${e.sets[0].kg ? ` à ${fmt(e.sets[0].kg)} kg` : ''}`}</b></li>`).join('')}</ul></div></details>
   <button class="${r.rest ? '' : 'go'} big" data-a="start" data-v="${r.key}">${r.rest ? 'M’entraîner quand même' : 'Commencer'}</button>${r.rest ? '<button class="go" data-a="tab" data-v="quetes">Faire une quête annexe</button>' : ''}</div>
-  ${easy && rich.length >= 20 ? '<div class="card"><h3>Tu maîtrises les bases</h3><p>Tu peux essayer les séances par groupe musculaire. Rien ne presse.</p><button data-a="level" data-v="reg">Passer au parcours suivant</button></div>' : ''}
+  ${easy && rich.length >= 20 ? '<div class="card"><h3>Tu maîtrises les bases</h3><p>Essaie les séances par muscle, quand tu veux.</p><button data-a="level" data-v="reg">Passer au parcours suivant</button></div>' : ''}
   <details><summary>Changer de séance ou de parcours</summary><div><div class="two">${others.map(([k, v]) => `<button data-a="start" data-v="${k}">${v.name}</button>`).join('')}<button data-a="start" data-v="">Séance libre</button></div><button data-a="level" data-v="${easy ? 'reg' : 'new'}">${easy ? 'Parcours : je m’entraîne déjà' : 'Parcours : je débute ou je reprends'}</button></div></details>
   ${easy ? WORDS : ''}</section>
   ${rich.length ? bossCard() : ''}`;
@@ -204,68 +207,72 @@ const timerBox = () => `<div class="timer"><span id="clock" class="px" role="tim
 function progress() {
   const all = cur.ex.filter(e => !e.skip || e.sets.some(s => s.ok)), [i] = cur.at || [];
   const done = cur.ex.flatMap(e => e.sets).filter(s => s.ok).length, total = all.flatMap(e => e.skip ? e.sets.filter(s => s.ok) : e.sets).length;
-  return `<div class="row" style="flex-wrap:nowrap"><b>Séries : ${done} sur ${total}</b><button data-a="plan">Voir la séance</button></div><div class="steps" aria-hidden="true">${cur.ex.map((e, k) => `<i class="${e.skip || e.sets.every(s => s.ok) ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</div>`;
+  return `<div class="row" style="flex-wrap:nowrap"><b style="flex:1">${done} / ${total} séries</b><button data-a="plan">Voir la séance</button>${X('quit', 'Quitter la séance')}</div><div class="steps" aria-hidden="true">${cur.ex.map((e, k) => `<i class="${e.skip || e.sets.every(s => s.ok) ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</div>`;
 }
 const effort = () => {
   const [i, j] = cur.last || [], s = cur.ex[i]?.sets[j];
-  return s ? `<section><h3>Comment était cette série ?</h3><div class="three">${[[1, 'Facile'], [2, 'Bien'], [3, 'Trop dur']].map(([f, t]) => `<button data-a="feel" data-v="${f}" aria-pressed="${s.f === f}">${t}</button>`).join('')}</div><small id="felt">${feltText(s)}</small></section>` : '';
+  return s ? `<section><h3>Ton ressenti ?</h3><div class="three">${[[1, 'Facile'], [2, 'Bien'], [3, 'Trop dur']].map(([f, t]) => `<button data-a="feel" data-v="${f}" aria-pressed="${s.f === f}">${t}</button>`).join('')}</div><small id="felt">${feltText(s)}</small></section>` : '';
 };
-const feltText = s => s.f === 1 ? (s.kg ? 'On ajoute un peu de charge pour la suite.' : 'Ajoute une ou deux répétitions si la technique reste propre.') : s.f === 3 ? (s.kg ? 'On allège la suite. C’est comme ça qu’on progresse.' : 'Fais moins de répétitions à la prochaine.') : s.f === 2 ? 'Parfait, on garde ce réglage.' : 'Bien : il te restait 2 ou 3 répétitions en réserve.';
+const feltText = s => s.f === 1 ? (s.kg ? 'Charge augmentée pour la suite.' : 'Ajoute 1 ou 2 répétitions propres.') : s.f === 3 ? (s.kg ? 'Charge allégée pour la suite.' : 'Fais moins de répétitions ensuite.') : s.f === 2 ? 'Réglage gardé.' : 'Bien : encore 2 ou 3 répétitions possibles.';
 function guided() {
-  if (cur.phase === 'warm') return `<section><h2 tabindex="-1">Échauffement</h2><p>5 minutes de vélo, rameur ou marche rapide. Tu dois pouvoir parler sans manquer de souffle.</p></section>
-  ${timerBox()}<section><p>Ensuite, fais une série très légère du premier exercice : <b>${esc(cur.ex[0]?.n)}</b>. Elle ne compte pas.</p><button class="go big" data-a="go">Passer à la première série</button><button class="flat" data-a="quit">Quitter</button></section>`;
-  if (cur.phase === 'end') return `<section>${progress()}<h2 tabindex="-1">Toutes les séries sont faites</h2><p>Bois un peu, marche deux minutes, puis enregistre ta séance.</p></section>${effort()}<section><button class="go big" data-a="finish">Terminer la séance</button><button class="flat" data-a="undo">Corriger la dernière série</button></section>`;
+  if (cur.phase === 'warm') return `<section><div class="row"><h2 tabindex="-1">Échauffement</h2>${X('quit', 'Quitter la séance')}</div><p>Vélo, rameur ou marche rapide, sans t’essouffler.</p></section>
+  ${timerBox()}<section><p>Puis une série très légère, non comptée : <b>${esc(cur.ex[0]?.n)}</b></p><button class="go big" data-a="go">Première série</button></section>`;
+  if (cur.phase === 'end') return `<section>${progress()}<h2 tabindex="-1">Dernière étape</h2><p>Marche deux minutes et bois un peu.</p></section>${effort()}<section><button class="go big" data-a="finish">Enregistrer la séance</button>${cur.last ? '<button class="flat" data-a="undo">Corriger la dernière série</button>' : ''}</section>`;
   const [i, j] = cur.at, e = cur.ex[i], s = e.sets[j], d = info(e.n);
   if (cur.phase === 'rest') return `<section>${progress()}<h2 tabindex="-1">Repos</h2></section>${timerBox()}
   <button class="go big" data-a="go">Passer à la suite</button>
   <section class="card" style="gap:4px"><small>Ensuite</small><h3>${esc(e.n)}</h3><p id="next">${nextText()}</p></section>
-  ${effort()}<button class="flat" data-a="undo">Corriger la dernière série</button>`;
-  return `<section>${progress()}<h2 tabindex="-1">${esc(e.n)}</h2><p class="px">Série ${j + 1} sur ${e.sets.length}</p>${d.cue ? (isEasy() ? `<p>${d.cue}</p>` : `<details><summary>Comment faire</summary><div><p>${d.cue}</p></div></details>`) : ''}</section>
-  <section><label for="skg"><b>${d.bw ? 'Charge ajoutée, en kg' : 'Charge, en kg'}</b></label><div class="dial"><button data-a="step" data-f="kg" data-d="-2.5" aria-label="Retirer 2,5 kg">−</button><input id="skg" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0"><button data-a="step" data-f="kg" data-d="2.5" aria-label="Ajouter 2,5 kg">+</button></div>
-  ${s.kg || d.bw ? (e.hint ? `<small>${esc(e.hint)}</small>` : '') : '<p>Première fois : commence léger. À la fin, tu dois pouvoir faire encore 2 ou 3 répétitions propres.</p>'}
+  ${effort()}${cur.last ? '<button class="flat" data-a="undo">Corriger la dernière série</button>' : ''}`;
+  return `<section>${progress()}<h2 tabindex="-1">${esc(e.n)}</h2><p class="px">Série ${j + 1} sur ${e.sets.length}</p>${d.cue ? `<details ${isEasy() && !j ? 'open' : ''}><summary>Comment faire</summary><div><p>${d.cue}</p></div></details>` : ''}</section>
+  <section><label for="skg"><b>${d.bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'}</b></label><div class="dial"><button data-a="step" data-f="kg" data-d="-2.5" aria-label="Retirer 2,5 kg">−</button><input id="skg" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0"><button data-a="step" data-f="kg" data-d="2.5" aria-label="Ajouter 2,5 kg">+</button></div>
+  ${s.kg || d.bw ? (e.hint ? `<small>${esc(e.hint)}</small>` : '') : '<p>Commence léger : garde 2 ou 3 répétitions en réserve.</p>'}
   <label for="sr"><b>Répétitions</b></label><div class="dial"><button data-a="step" data-f="r" data-d="-1" aria-label="Retirer une répétition">−</button><input id="sr" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}"><button data-a="step" data-f="r" data-d="1" aria-label="Ajouter une répétition">+</button></div></section>
   <section><button class="go big" data-a="done" style="min-height:64px">Série terminée</button><div class="row" style="flex-wrap:nowrap"><button data-a="swap" style="flex:1">Remplacer</button><button data-a="skip" style="flex:1">Passer</button></div></section>`;
 }
 const nextText = () => { const [i, j] = cur.at, e = cur.ex[i], s = e.sets[j]; return `Série ${j + 1} sur ${e.sets.length} : ${s.r} répétitions, ${kgText(e, s)}`; };
 
 function workout() {
-  return `<section>${cur.edit ? '' : `<button class="go big" data-a="back" ${nextSet(cur.ex) || cur.phase === 'end' ? '' : 'disabled'}>Revenir à la séance guidée</button>`}<label for="wname"><small>${cur.edit ? 'Modification de la séance' : 'Toute la séance'}</small></label><input id="wname" maxlength="40" value="${esc(cur.name)}" style="font-weight:800;font-size:1.25rem"></section>
+  return `<section><div class="row"><h2 tabindex="-1">${cur.edit ? 'Modifier' : 'Ta séance'}</h2>${X('quit', cur.edit ? 'Annuler la modification' : 'Quitter la séance')}</div>${cur.edit ? '' : `<button class="go big" data-a="back" ${nextSet(cur.ex) || cur.phase === 'end' ? '' : 'disabled'}>Reprendre</button>`}<input id="wname" aria-label="Nom de la séance" maxlength="40" value="${esc(cur.name)}" style="font-weight:800;font-size:1.25rem"></section>
   ${cur.ex.map((e, i) => `<section class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(e.n)}</h3><button class="flat" data-a="delex" data-i="${i}" aria-label="Retirer ${esc(e.n)}">Retirer</button></div>
   <div class="row" style="flex-wrap:nowrap"><small>${esc(e.m)}${e.hint ? '. ' + esc(e.hint) : ''}</small><select id="rest${i}" data-i="${i}" aria-label="Repos pour ${esc(e.n)}" style="width:130px;flex:none">${[...new Set([30, 45, 60, 75, 90, 120, 150, 180, 240, 300, e.rest])].sort((a, b) => a - b).map(s => `<option value="${s}" ${s === e.rest ? 'selected' : ''}>Repos ${mmss(s)}</option>`).join('')}</select></div>
   <div class="set head"><span></span><span>kg</span><span>Reps</span><span>Fait</span><span></span></div>
   ${e.sets.map((s, j) => `<div class="set"><b>${j + 1}</b><input id="k${i}-${j}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0" aria-label="Charge série ${j + 1}"><input id="r${i}-${j}" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}" aria-label="Répétitions série ${j + 1}"><button class="ok" data-a="ok" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="Série ${j + 1} faite">✓</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">✕</button></div>`).join('')}
   <div class="row"><button data-a="addset" data-i="${i}">Ajouter une série</button>${!cur.edit && e.sets.some(s => !s.ok) ? `<button data-a="jump" data-i="${i}">Faire maintenant</button>` : ''}</div></section>`).join('')}
-  <section><button data-a="pick">Ajouter un exercice</button><button class="go big" data-a="finish">${cur.edit ? 'Enregistrer' : 'Terminer la séance'}</button><button class="flat" data-a="quit">${cur.edit ? 'Annuler la modification' : 'Abandonner'}</button></section>`;
+  <section><button data-a="pick">Ajouter un exercice</button><button class="go big" data-a="finish">${cur.edit ? 'Enregistrer' : 'Terminer la séance'}</button></section>`;
 }
 function sideCards() {
   const now = Date.now(), did = t => sides.some(s => s.id === sideId(t, now));
   const simple = (t, where) => `<div class="card ${did(t) ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><h3>${where}</h3><span class="px" style="white-space:nowrap">+${SIDE_XP[t]} XP</span></div><p>${sideOffer(t, now)}</p>${did(t) ? '<b>✓ Fait aujourd’hui</b>' : `<button data-a="side" data-v="${t}">C’est fait</button>`}</div>`;
   let g;
-  if (walk) g = walk.lat == null ? `<p>${walk.why} Marche ${walk.min} minutes à la place.</p><p id="gdist" class="px" style="font-size:2rem"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=parc" target="_blank" rel="noopener">Trouver un parc dans Maps</a><button class="go" id="gok" data-a="arrive" disabled>Terminer la marche</button><button class="flat" data-a="unwalk">Abandonner</button>`
-    : `<p id="gdist" class="px" style="font-size:2rem" role="status">Localisation…</p><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${walk.lat.toFixed(5)},${walk.lon.toFixed(5)}&travelmode=walking" target="_blank" rel="noopener">Itinéraire dans Maps</a><small>Le point est tiré au hasard. S’il tombe dans un lieu privé, dangereux ou inaccessible, change-le.</small><button data-a="newpoint">Changer de point</button><button class="flat" data-a="unwalk">Abandonner</button>`;
-  else g = did('gps') ? '<b>✓ Fait aujourd’hui</b>' : `<p>Un point est tiré autour de toi. Rejoins-le à pied.</p><div class="row">${[500, 1000, 2000].map(d => `<button data-a="walk" data-v="${d}" style="flex:1">${d < 1000 ? d + ' m' : d / 1000 + ' km'}</button>`).join('')}</div><small>Ta position reste sur ton téléphone. Seul le bouton Maps transmet le point d’arrivée à Google.</small>`;
-  return `<section><h2>Quêtes annexes</h2><small>Pour les jours sans salle. Chacune inflige 20 dégâts au boss.</small><div class="card"><div class="row" style="flex-wrap:nowrap"><h3>Point mystère</h3><span class="px" style="white-space:nowrap">+${SIDE_XP.gps} XP</span></div>${g}</div><div class="two">${simple('home', 'À la maison')}${simple('out', 'Dehors')}</div></section>`;
+  if (walk) g = walk.lat == null ? `<p>${walk.why} Marche ${walk.min} min à la place.</p><p id="gdist" class="px" style="font-size:2rem"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=parc" target="_blank" rel="noopener">Trouver un parc dans Maps</a><button class="go" id="gok" data-a="arrive" disabled>Terminer la marche</button>`
+    : `<p id="gdist" class="px" style="font-size:2rem" role="status">Localisation…</p><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${walk.lat.toFixed(5)},${walk.lon.toFixed(5)}&travelmode=walking" target="_blank" rel="noopener">Itinéraire dans Maps</a><small>Lieu privé ou dangereux ? Change de point. Maps envoie ce point à Google.</small><button data-a="newpoint">Changer de point</button>`;
+  else g = did('gps') ? '<b>✓ Fait aujourd’hui</b>' : `<p>Rejoins à pied un point tiré au hasard.</p><div class="row">${[500, 1000, 2000].map(d => `<button data-a="walk" data-v="${d}" style="flex:1">${d < 1000 ? d + ' m' : d / 1000 + ' km'}</button>`).join('')}</div><small>Ta position reste sur ton téléphone.</small>`;
+  return `<section><h2>Quêtes annexes</h2><small>Pour les jours sans salle.</small><div class="card"><div class="row" style="flex-wrap:nowrap"><h3 style="flex:1">Point mystère</h3><span class="px" style="white-space:nowrap">+${SIDE_XP.gps} XP</span>${walk ? X('unwalk', 'Abandonner la marche') : ''}</div>${g}</div><div class="two">${simple('home', 'À la maison')}${simple('out', 'Dehors')}</div></section>`;
 }
 function hero() {
+  const got = adv.badges.filter(b => b.got), todo = adv.badges.filter(b => !b.got);
   const item = (slot, i) => `<button data-a="wear" data-s="${slot}" data-v="${i}" aria-pressed="${worn(slot) === i}" class="r${i}" style="display:flex;gap:10px;align-items:center;text-align:left"><i style="flex:none;width:18px;height:18px;border-radius:3px;background:${SLOTS[slot].items[i][1]}"></i><span>${SLOTS[slot].items[i][0]}<br><small>${RARITIES[i]}${worn(slot) === i ? ', porté' : ''}</small></span></button>`;
-  return `<section><h2>Équipement</h2><small>${adv.owned.size} objets sur 20. Un objet par séance, un épique ou mieux par boss. Un doublon rapporte 25 XP.</small>${Object.entries(SLOTS).map(([k, s]) => { const own = [0, 1, 2, 3].filter(i => adv.owned.has(k + i)); return `<div class="card"><h3>${s.name}</h3>${own.length ? `<div class="two">${own.map(i => item(k, i)).join('')}</div>` : '<small>Rien trouvé pour l’instant.</small>'}</div>`; }).join('')}</section>
+  return `<section><h2>Équipement</h2><small>${adv.owned.size} / 20 objets</small>${Object.entries(SLOTS).map(([k, s]) => { const own = [0, 1, 2, 3].filter(i => adv.owned.has(k + i)); return own.length ? `<div class="card"><h3>${s.name}</h3><div class="two">${own.map(i => item(k, i)).join('')}</div></div>` : `<div class="card row" style="display:flex"><h3>${s.name}</h3><small>Vide</small></div>`; }).join('')}</section>
   <section><h2>Rangs musculaires</h2><ul>${adv.muscles.map(m => `<li class="card" style="grid-template-columns:44px minmax(0,1fr);align-items:center"><span class="px" style="font-size:2.75rem">${m.rank}</span><div><div class="row"><b>${m.m}</b><small>${m.next ? `${m.v} / ${m.next} séries` : `${m.v} séries`}</small></div><div class="bar"><i style="width:${m.part * 100}%"></i></div></div></li>`).join('')}</ul></section>
-  <section><h2>Hauts faits</h2><small>Chacun donne 50 XP et un titre. Touche un titre pour l’afficher.</small><div class="two">${adv.badges.map(b => b.got ? `<button data-a="title" data-v="${esc(b.title)}" aria-pressed="${prefs.title === b.title}" style="text-align:left"><span class="px">${b.title}</span><br><small>${b.label}</small></button>` : `<div class="card" style="gap:0;opacity:.75"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></section>`;
+  <section><h2>Hauts faits</h2>${got.length ? `<small>Touche un titre pour l’afficher.</small><div class="two">${got.map(b => `<button data-a="title" data-v="${esc(b.title)}" aria-pressed="${prefs.title === b.title}" style="text-align:left"><span class="px">${b.title}</span><br><small>${b.label}</small></button>`).join('')}</div>` : ''}
+  ${todo.length ? `<details><summary>À débloquer : ${todo.length}</summary><div class="two">${todo.map(b => `<div class="card" style="gap:0"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></details>` : ''}</section>`;
 }
-const backup = () => `<section><h2>Sauvegarde</h2><small>Copie ton aventure pour la mettre à l’abri ou la passer sur un autre appareil.</small><div class="row" style="justify-content:start"><button data-a="export">Copier ma sauvegarde</button><button data-a="import">Restaurer</button></div></section>`;
+const backup = () => `<section><h2>Sauvegarde</h2><small>Garde une copie ou change d’appareil.</small><div class="row" style="justify-content:start"><button data-a="export">Copier</button><button data-a="import">Restaurer</button></div></section>`;
 // Repos conseillé : on ne montre aucun objectif du jour qui pousserait à s'entraîner
 function dayQuests() {
   const now = Date.now(), title = `<h2>${QUESTS.day.name}</h2>`;
   if (!recommend(rich, now, isEasy()).rest) return `<section>${title}${questList('day')}</section>`;
-  if (rich.some(s => dayNum(s.t) === dayNum(now))) return `<section>${title}${questList('day', q => q.done)}<small>C’est bon pour aujourd’hui. De nouvelles quêtes arrivent à ta prochaine séance.</small></section>`;
-  return `<section>${title}<div class="card"><h3>Jour de repos</h3><p>Pas d’objectif aujourd’hui : récupérer fait partie de l’entraînement. Si tu veux bouger, choisis une quête annexe légère.</p></div></section>`;
+  if (rich.some(s => dayNum(s.t) === dayNum(now))) return `<section>${title}${questList('day', q => q.done)}<small>C’est bon pour aujourd’hui.</small></section>`;
+  return `<section>${title}<div class="card"><h3>Jour de repos</h3><p>Récupérer fait partie de l’entraînement.</p></div></section>`;
 }
-const quests = () => { const block = k => `<section><h2>${QUESTS[k].name}</h2>${questList(k)}</section>`; return dayQuests() + sideCards() + block('week') + block('month') + '<small>Les quêtes se valident seules en fin de séance. Un jour de repos ne fait rien perdre.</small>'; };
+const quests = () => { const block = k => `<section><h2>${QUESTS[k].name}</h2>${questList(k)}</section>`; return dayQuests() + sideCards() + block('week') + block('month') + RULES; };
 const journal = () => `<section><h2>Journal</h2>${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp} XP</span></div>
-  <small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${s.nSets} séries${s.volume ? `, ${fmt(s.volume)} kg soulevés` : ''}${s.restXp ? `, dont ${s.restXp} XP de repos` : ''}${s.backXp ? `, ${s.backXp} XP de retour` : ''}</small>
+  <small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })}, ${s.nSets} série${s.nSets > 1 ? 's' : ''}${s.volume ? `, ${fmt(s.volume)} kg` : ''}</small>
+  ${s.records.length ? `<b style="color:var(--go)">Record : ${s.records.map(esc).join(', ')}</b>` : ''}
   ${adv.loot.filter(l => l.from === s.id).map(l => `<span class="tag r${l.rarity}">${l.name}, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</span>`).join('')}
-  <ul>${s.ex.map(e => `<li><b>${esc(e.n)}</b>${s.records.includes(e.n) ? ' <span style="color:var(--go)">Record</span>' : ''}<br><small>${e.sets.filter(x => x.ok).map(x => x.kg ? `${fmt(x.r)} × ${fmt(x.kg)} kg` : `${fmt(x.r)} reps`).join(', ')}</small></li>`).join('')}</ul>
-  <div class="row"><button data-a="again" data-v="${esc(s.id)}" ${cur ? 'disabled' : ''}>Refaire</button><span><button class="flat" data-a="edit" data-v="${esc(s.id)}" ${cur ? 'disabled' : ''}>Modifier</button><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></span></div></li>`).join('')}</ul>` : '<div class="card"><h3>Page blanche</h3><p>Ta première séance s’écrira ici, avec tes charges et tes records.</p><button class="go" data-a="tab" data-v="seance">Voir la séance du jour</button></div>'}</section>${sides.length ? `<section><h2>Quêtes annexes faites</h2><ul>${[...sides].sort((a, b) => b.t - a.t).map(s => `<li class="card"><b>${esc(s.label)}</b><div class="row"><small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, +${SIDE_XP[s.type]} XP</small><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></li>`).join('')}</ul></section>` : ''}` + backup();
+  <details><summary>Détails</summary><div>${s.restXp || s.backXp ? `<small>${[s.restXp && `${s.restXp} XP de repos`, s.backXp && `${s.backXp} XP de retour`].filter(Boolean).join(', ')}</small>` : ''}<ul>${s.ex.map(e => `<li><b>${esc(e.n)}</b><br><small>${e.sets.filter(x => x.ok).map(x => x.kg ? `${fmt(x.r)} × ${fmt(x.kg)} kg` : `${fmt(x.r)} reps`).join(', ')}</small></li>`).join('')}</ul>
+  <div class="row"><button data-a="edit" data-v="${esc(s.id)}">Modifier</button><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></div></details>
+  <button data-a="again" data-v="${esc(s.id)}">Refaire</button></li>`).join('')}</ul>` : '<div class="card"><h3>Page blanche</h3><p>Ta première séance s’écrira ici.</p><button class="go" data-a="tab" data-v="seance">Voir la séance du jour</button></div>'}</section>${sides.length ? `<section><h2>Quêtes annexes faites</h2><ul>${[...sides].sort((a, b) => b.t - a.t).map(s => `<li class="card"><b>${esc(s.label)}</b><div class="row"><small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, +${SIDE_XP[s.type]} XP</small><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></li>`).join('')}</ul></section>` : ''}` + backup();
 
 function render() {
   if (cur) tab = 'seance';
@@ -289,9 +296,15 @@ async function keepAwake() {
     else if (!cur && lock?.release) await lock.release();
   } catch { lock = null; }
 }
-const open = html => { box.innerHTML = html; const t = box.querySelector('h2'); if (t) t.id = 'dt'; if (!dlg.open) dlg.showModal(); };
+// Chaque dialogue a son titre et sa croix
+const open = html => {
+  box.innerHTML = html;
+  const t = box.querySelector('h2'), top = document.createElement('div');
+  t.id = 'dt'; top.className = 'top'; t.before(top); top.append(t); top.insertAdjacentHTML('beforeend', X('close', 'Fermer'));
+  if (dlg.open) top.lastChild.focus(); else dlg.showModal();
+};
 let onYes = null;
-const ask = (title, text, yes, fn) => { onYes = fn; open(`<h2>${title}</h2><p>${text}</p><button class="hot" data-a="yes">${yes}</button><button data-a="close">Annuler</button>`); };
+const ask = (title, text, yes, fn, no = 'Annuler', look = 'hot', more = '') => { onYes = fn; open(`<h2>${title}</h2><p>${text}</p>${more}<button class="${look}" data-a="yes">${yes}</button><button data-a="close">${no}</button>`); };
 
 /* ---------- chronomètre (basé sur l'heure de fin : juste même après une mise en veille) ---------- */
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -332,15 +345,16 @@ function finishSide(type, label) {
   const now = Date.now(), x0 = adv.xp, dead0 = adv.boss.dead;
   put(sideId(type, now), { kind: 'side', id: sideId(type, now), t: now, type, label });
   render();
-  open(`<h2>Quête annexe accomplie</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(adv.xp - x0)} XP</p><p>${adv.boss.dead && !dead0 ? `${adv.boss.name} est vaincu ! Son butin t’attend dans l’onglet Héros.` : adv.boss.dead ? 'Le boss est déjà à terre.' : `${adv.boss.name} perd 20 PV.`}</p><button class="go big" data-a="close">Continuer</button>`);
+  open(`<h2>Quête accomplie</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(adv.xp - x0)} XP</p><p>${adv.boss.dead && !dead0 ? `${adv.boss.name} est vaincu ! Butin dans l’onglet Héros.` : adv.boss.dead ? 'Le boss est déjà à terre.' : `${adv.boss.name} perd 20 PV.`}</p><button class="go big" data-a="close">Continuer</button>`);
 }
 function goWalk(dist) {
   // Sans GPS : marche minutée équivalente, aller-retour à 80 m/min
   const timed = why => { setWalk({ dist, start: Date.now(), min: Math.round(dist * 2 / 80 / 5) * 5, why }); render(); };
   if (!navigator.geolocation) return timed('GPS absent de ce navigateur.');
-  open('<h2>Recherche de ta position…</h2><p>Autorise la localisation si ton téléphone le demande.</p><button data-a="close">Fermer</button>');
-  let used = false;
-  const once = f => v => { if (!used) { used = true; dlg.close(); f(v); } };
+  open('<h2>Recherche de ta position…</h2><p>Autorise la localisation si besoin.</p><button data-a="close">Annuler</button>');
+  let used = false; const before = walk;
+  dlg.addEventListener('close', () => { used = true; }, { once: true }); // fermer annule la recherche
+  const once = f => v => { if (!used && walk === before) { used = true; dlg.close(); f(v); } };
   navigator.geolocation.getCurrentPosition(once(p => {
     here = p.coords; // entre 75 et 100 % de la distance demandée
     setWalk({ dist, start: Date.now(), ...pointAt(pos(here), dist * (.75 + Math.random() * .25), Math.random() * 2 * Math.PI) });
@@ -364,7 +378,7 @@ setInterval(() => walk?.lat == null && walkTick(), 1000);
 
 /* ---------- actions ---------- */
 function showPick() {
-  open(`<h2>Ajouter un exercice</h2><input id="find" type="search" maxlength="40" placeholder="Chercher ou créer" aria-label="Chercher ou créer un exercice"><ul id="list"></ul><button data-a="close">Fermer</button>`);
+  open(`<h2>Ajouter un exercice</h2><input id="find" type="search" maxlength="40" placeholder="Chercher ou créer" aria-label="Chercher ou créer un exercice"><ul id="list"></ul>`);
   pickList('');
 }
 function pickList(q) {
@@ -377,7 +391,7 @@ function pickList(q) {
 }
 function finish() {
   const ex = cur.ex.map(({ n, m, rest, sets }) => ({ n, m, rest, sets: sets.filter(s => s.ok && s.r > 0) })).filter(e => e.sets.length);
-  if (!ex.length) return open('<h2>Aucune série validée</h2><p>Valide au moins une série pour enregistrer la séance.</p><button class="go" data-a="close">Compris</button>');
+  if (!ex.length) return open('<h2>Aucune série validée</h2><p>Valide au moins une série d’abord.</p><button class="go" data-a="close">Compris</button>');
   const before = adv.xp, l0 = levelOf(before), b0 = adv.boss, now = Date.now();
   const done = () => Object.entries(QUESTS).flatMap(([k, q]) => questState(rich, k, q.num(now)).filter(x => x.done).map(x => x.label + ' (' + q.name.toLowerCase() + ')'));
   const q0 = done(), { edit, id } = cur;
@@ -389,8 +403,8 @@ function finish() {
   render(); scrollTo(0, 0);
   const after = adv.xp, loot = adv.loot.filter(l => l.from === id), crit = adv.boss.dead && !b0.dead, l1 = levelOf(after), me = rich.find(x => x.id === id), got = done().filter(x => !q0.includes(x));
   open(`<h2>${l1.level > l0.level ? `Niveau ${l1.level} atteint !` : 'Séance terminée'}</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(after - before)} XP</p>
-  <p>${me.nSets} séries, ${me.nReps} répétitions${me.volume ? `, ${fmt(me.volume)} kg soulevés` : ''}.</p>
-  ${me.backXp ? `<p>Content de te revoir : +${me.backXp} XP de retour.</p>` : ''}${me.restXp ? `<p>Repos bien utilisé : +${me.restXp} XP.</p>` : ''}
+  <p>${me.nSets} série${me.nSets > 1 ? 's' : ''}, ${me.nReps} répétitions${me.volume ? `, ${fmt(me.volume)} kg` : ''}</p>
+  ${me.backXp ? `<p>Content de te revoir : +${me.backXp} XP</p>` : ''}${me.restXp ? `<p>Bonus de repos : +${me.restXp} XP</p>` : ''}
   ${b0.dead ? '' : `<div><h3>${crit ? `${adv.boss.name} est vaincu !` : `${adv.boss.name} : −${b0.left - adv.boss.left} PV`}</h3><div class="bar"><i style="width:${adv.boss.left / adv.boss.hp * 100}%"></i></div></div>`}
   <div><h3>Butin</h3>${loot.map(l => `<p class="r${l.rarity}"><b>${l.name}</b>, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</p>`).join('')}</div>
   ${me.records.length ? `<div><h3>Records battus</h3><p>${me.records.map(esc).join(', ')}</p></div>` : ''}${got.length ? `<div><h3>Quêtes accomplies</h3><p>${got.join('<br>')}</p></div>` : ''}<button class="go big" data-a="close">Continuer</button>`);
@@ -401,31 +415,35 @@ const ACT = {
   tab: d => { tab = d.v; render(); scrollTo(0, 0); },
   export: async () => {
     const text = JSON.stringify(Object.fromEntries(Object.entries({ ...cloud, ...pending }).filter(([, v]) => v)));
-    open(`<h2>Sauvegarde</h2><p id="copied" role="status">Copie le texte ci-dessous et garde-le, par exemple dans une note.</p><textarea id="dump" readonly rows="6" aria-label="Sauvegarde" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea><button data-a="close">Fermer</button>`);
+    open(`<h2>Sauvegarde</h2><p id="copied" role="status">Copie ce texte et garde-le dans une note.</p><textarea id="dump" readonly rows="6" aria-label="Sauvegarde" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea>`);
     $('#dump').value = text;
-    try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Sauvegarde copiée. Colle-la dans une note, ou dans RPGym sur un autre appareil.'; } catch { $('#dump').select(); }
+    try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Copiée. Colle-la dans une note ou sur un autre appareil.'; } catch { $('#dump').select(); }
   },
-  import: () => open(`<h2>Restaurer</h2><p id="imsg" role="status">Colle ta sauvegarde. Elle s’ajoute à l’aventure actuelle ; une séance présente des deux côtés prend la version collée.</p><textarea id="paste" rows="6" aria-label="Sauvegarde à restaurer" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea><button class="go" data-a="restore">Restaurer</button><button data-a="close">Annuler</button>`),
+  import: () => open(`<h2>Restaurer</h2><p id="imsg" role="status">Colle ta sauvegarde. Elle s’ajoute à ton aventure.</p><textarea id="paste" rows="6" aria-label="Sauvegarde à restaurer" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea><button class="go" data-a="restore">Restaurer</button>`),
   restore: () => {
     let data = null;
     try { data = JSON.parse($('#paste').value); } catch {}
     const good = data && typeof data === 'object' ? Object.entries(data).filter(([k, v]) => importable(k, v)) : [];
     if (!good.length) { $('#imsg').textContent = 'Sauvegarde illisible ou incomplète. Rien n’a été modifié.'; return; }
-    for (const [k, v] of good) pending[k] = v;
-    save('pending', pending); sync(); render();
-    open(`<h2>Aventure restaurée</h2><p>Éléments importés : ${good.length} sur ${Object.keys(data).length}.</p><button class="go" data-a="close">Continuer</button>`);
+    const all = { ...cloud, ...pending }, clash = good.filter(([k, v]) => all[k] && JSON.stringify(all[k]) !== JSON.stringify(v)).length;
+    const add = () => {
+      for (const [k, v] of good) pending[k] = v;
+      save('pending', pending); sync(); render();
+      open(`<h2>Aventure restaurée</h2><p>Éléments importés : ${good.length} sur ${Object.keys(data).length}</p><button class="go" data-a="close">Continuer</button>`);
+    };
+    clash ? ask('Remplacer l’existant ?', `Éléments remplacés par la sauvegarde : ${clash}`, 'Remplacer', add) : add();
   },
-  side: d => finishSide(d.v, sideOffer(d.v, Date.now())),
+  side: d => { const what = sideOffer(d.v, Date.now()); ask('Quête terminée ?', what, 'Oui, c’est fait', () => finishSide(d.v, what), 'Pas encore', 'go'); },
   walk: d => goWalk(+d.v),
-  newpoint: () => { const { dist } = walk; setWalk(null); goWalk(dist); },
-  unwalk: () => { setWalk(null); render(); },
+  newpoint: () => goWalk(walk.dist),
+  unwalk: () => ask('Abandonner la marche ?', 'Tu pourras en relancer une.', 'Abandonner', () => { setWalk(null); render(); }, 'Continuer'),
   arrive: () => { const m = walk.min; setWalk(null); finishSide('gps', `Marche de ${m} minutes`); },
   wear: d => { put('pref-' + d.s, { v: worn(d.s) === +d.v ? 'none' : +d.v }); render(); },
   title: d => { put('pref-title', { v: prefs.title === d.v ? '' : d.v }); render(); },
   start: d => { const p = PROGRAMS[d.v]; fresh(p ? p.name : 'Séance libre', p ? p.list.map(n => exoFrom(n, rich, '', !!p.easy)) : []); if (!p) showPick(); },
   again: d => { const s = rich.find(x => x.id === d.v); fresh(s.name, s.ex.map(e => exoFrom(e.n, rich, e.m, isEasy()))); },
   edit: d => { const { id, t, start, name, ex } = rich.find(x => x.id === d.v); cur = JSON.parse(JSON.stringify({ id, t, start, name, ex, edit: true })); cur.ex.forEach(e => e.rest ||= 90); tab = 'seance'; step(); },
-  del: d => ask('Supprimer cette entrée ?', 'Son XP, son butin et sa part dans les quêtes disparaîtront aussi.', 'Supprimer', () => { put(d.v, null); hud(); render(); }),
+  del: d => ask('Supprimer cette entrée ?', 'Son XP et son butin disparaîtront aussi.', 'Supprimer', () => { put(d.v, null); hud(); render(); }),
   level: d => { put('pref-level', { v: d.v }); render(); scrollTo(0, 0); },
   go: () => { load0(timer.len); cur.phase = 'set'; step(); },
   plan: () => { cur.plan = true; step(); },
@@ -457,7 +475,7 @@ const ACT = {
   skip: () => { const [i] = cur.at; cur.ex[i].skip = true; cur.at = nextSet(cur.ex, i); if (!cur.at) cur.phase = 'end'; step(); },
   swap: () => {
     const e = cur.ex[cur.at[0]], used = cur.ex.map(x => x.n), easy = isEasy();
-    open(`<h2>Remplacer ${esc(e.n)}</h2><p>Machine occupée ou mouvement inconfortable ? Choisis un exercice pour le même muscle.</p><ul id="list">${EXOS.filter(x => x.m === e.m && !used.includes(x.n)).map(x => `<li><button data-a="swapto" data-v="${esc(x.n)}">${x.n}</button></li>`).join('') || '<li>Aucun autre exercice pour ce muscle. Tu peux passer celui-ci.</li>'}</ul><p><small>Douleur vive, malaise ou douleur dans la poitrine : arrête la séance et demande de l’aide.</small></p><button data-a="close">Garder cet exercice</button>`);
+    open(`<h2>Remplacer ${esc(e.n)}</h2><p>Même muscle, autre exercice.</p><ul id="list">${EXOS.filter(x => x.m === e.m && !used.includes(x.n)).map(x => `<li><button data-a="swapto" data-v="${esc(x.n)}">${x.n}</button></li>`).join('') || '<li>Aucun autre exercice. Tu peux passer celui-ci.</li>'}</ul><small>Douleur vive, malaise ou douleur dans la poitrine : arrête et demande de l’aide.</small>`);
   },
   swapto: d => {
     const [i] = cur.at, e = cur.ex[i], left = e.sets.filter(s => !s.ok).length, x = exoFrom(d.v, rich, e.m, isEasy());
@@ -478,12 +496,19 @@ const ACT = {
     save('current', cur);
   },
   addset: d => { const e = cur.ex[d.i], l = e.sets.at(-1); e.sets.push({ kg: l?.kg || 0, r: l?.r || 8, ok: false }); touch(); },
-  delset: d => { cur.ex[d.i].sets.splice(d.j, 1); touch(); },
+  delset: d => { const l = cur.ex[d.i].sets, rm = () => { l.splice(d.j, 1); touch(); }; l[d.j].ok ? ask('Supprimer cette série ?', 'Elle est déjà validée.', 'Supprimer', rm) : rm(); },
   delex: d => { const e = cur.ex[d.i], rm = () => { cur.ex.splice(d.i, 1); touch(); }; e.sets.some(s => s.ok) ? ask('Retirer cet exercice ?', 'Ses séries validées seront perdues.', 'Retirer', rm) : rm(); },
   pick: showPick,
   addex: d => { cur.ex.push(exoFrom(d.v, rich, d.m, isEasy())); dlg.close(); touch(); main.lastElementChild.scrollIntoView({ block: 'end' }); },
-  finish: () => { const left = cur.ex.reduce((a, e) => a + e.sets.filter(s => !s.ok).length, 0); left && cur.ex.some(e => e.sets.some(s => s.ok)) ? ask('Terminer maintenant ?', `Séries non cochées, donc ignorées : ${left}.`, 'Terminer', finish) : finish(); },
-  quit: () => !cur.edit && !cur.ex.some(e => e.sets.some(s => s.ok)) ? (cur = null, step()) : ask(cur.edit ? 'Annuler la modification ?' : 'Abandonner la séance ?', cur.edit ? 'La séance d’origine reste intacte.' : 'Les séries notées ne seront pas enregistrées.', cur.edit ? 'Annuler la modification' : 'Abandonner', () => { cur = null; touch(); scrollTo(0, 0); }),
+  finish: () => { const left = cur.ex.reduce((a, e) => a + e.sets.filter(s => !s.ok).length, 0); left && cur.ex.some(e => e.sets.some(s => s.ok)) ? ask('Terminer maintenant ?', `Séries non faites, ignorées : ${left}`, 'Terminer', finish) : finish(); },
+  quit: () => {
+    const n = cur.ex.flatMap(e => e.sets).filter(s => s.ok && s.r > 0).length, out = () => { cur = null; load0(timer.len); touch(); scrollTo(0, 0); };
+    if (cur.edit) return ask('Annuler la modification ?', 'Tes changements seront perdus.', 'Annuler la modification', out, 'Continuer');
+    if (!n && (cur.phase === 'warm' || !cur.ex.length)) return out();
+    ask('Quitter la séance ?', n ? `Séries validées : ${n}` : 'Aucune série validée.', n ? 'Quitter sans enregistrer' : 'Quitter', out, 'Continuer la séance', 'hot', n ? '<button class="go" data-a="save">Enregistrer et terminer</button>' : '');
+  },
+  save: finish, // séries restantes ignorées : déjà annoncé par le choix
+  hush: () => { hushed = dbErr; note(); },
   yes: () => { dlg.close(); const f = onYes; onYes = null; f?.(); },
   close: () => dlg.close(),
   toggle: () => { const left = remain(); if (timer.end && left) setTimer({ end: 0, left }); else run(left || timer.len); },
@@ -527,6 +552,6 @@ dlg.addEventListener('close', () => { if (stale && cur) render(); stale = false;
 resumeOld(cur);
 compute(); render(); tick();
 if (!window.claude?.use) navigator.serviceWorker?.register('sw.js').catch(() => {});
-connect().catch(() => { dbErr = 'Mode local : les séances restent sur cet appareil.'; note(); });
+connect().catch(() => { dbErr = 'Séances gardées sur cet appareil seulement.'; note(); });
 }
 </script></body></html>

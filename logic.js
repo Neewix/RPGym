@@ -227,8 +227,8 @@ function suggest(name, rich, lo = 8, hi = 12, sets = 3, now = Date.now()) {
     if (!done.length) continue;
     const n = done.length, max = Math.max(...done.map(x => x.kg || 0)), r = Math.min(...done.map(x => x.r));
     if (max && dayNum(now) - dayNum(rich[i].t) > 14) return { kg: Math.min(max, Math.max(STEP, round(max * .9))), r: lo, n, why: 'Charge allégée après ta pause.' };
-    if (done.some(x => x.f === 3)) return { kg: done.at(-1).kg || 0, r: Math.max(1, Math.min(r, hi)), n, why: 'Même niveau que la dernière fois, qui était dure.' };
-    if (max && r >= hi) return { kg: max + STEP, r: lo, n, why: 'Charge augmentée : tu as réussi toutes tes répétitions.' };
+    if (done.some(x => x.f === 3)) return { kg: done.at(-1).kg || 0, r: Math.max(1, Math.min(r, hi)), n, why: 'Même charge : la dernière fois était dure.' };
+    if (max && r >= hi) return { kg: max + STEP, r: lo, n, why: 'Charge augmentée, bravo.' };
     return { kg: max, r: max ? Math.min(hi, r + 1) : r + 1, n };
   }
   return { kg: 0, r: lo, n: sets };
@@ -257,21 +257,21 @@ function recommend(rich, now, easy = false) {
   if (easy) {
     const last = rich.findLast(s => [PROGRAMS.a.name, PROGRAMS.b.name].includes(s.name)), key = last?.name === PROGRAMS.a.name ? 'b' : 'a';
     const gap = rich.length ? dayNum(now) - dayNum(rich.at(-1).t) : Infinity;
-    if (gap < 2) return { key, rest: true, why: gap < 1 ? 'Bravo, séance faite aujourd’hui. Tes muscles progressent pendant le repos.' : 'Dernière séance hier. Un jour de repos, et tu reviens plus fort.' };
-    return { key, rest: false, why: rich.length ? 'Tout le corps, sans te presser. Deux ou trois séances par semaine suffisent.' : 'Des mouvements simples pour tout le corps. L’app te guide série par série.' };
+    if (gap < 2) return { key, rest: true, why: gap < 1 ? 'Séance faite, bravo. Place au repos.' : 'Séance faite hier. Un jour de repos aide à progresser.' };
+    return { key, rest: false, why: rich.length ? 'Tout le corps, à ton rythme.' : 'Tout le corps, guidé série par série.' };
   }
   const today = dayNum(now), days = new Set(rich.map(s => dayNum(s.t)));
   const last = {};
   for (const s of rich) for (const m of s.muscles) last[m] = dayNum(s.t);
   const lastDay = rich.length ? dayNum(rich.at(-1).t) : -Infinity;
-  if (today - lastDay > 10) return { key: 'full', rest: false, why: rich.length ? 'Reprise en douceur après plus de 10 jours de pause.' : 'Idéal pour une première séance : tout le corps travaille.' };
+  if (today - lastDay > 10) return { key: 'full', rest: false, why: rich.length ? 'Reprise en douceur après ta pause.' : 'Tout le corps, idéal pour commencer.' };
   const age = k => today - (last[PROGRAMS[k].main[0]] ?? -Infinity);
   const key = ['push', 'pull', 'legs'].reduce((a, b) => (age(b) > age(a) ? b : a));
   const m = PROGRAMS[key].main[0].toLowerCase(), a = age(key);
-  if (days.has(today)) return { key, rest: true, why: 'Séance déjà faite aujourd’hui. Récupère, la suite attendra demain.' };
-  if ([1, 2, 3].every(i => days.has(today - i))) return { key, rest: true, why: 'Trois jours d’affilée : un jour de repos te fera progresser.' };
-  if (a < 2) return { key, rest: true, why: 'Tes muscles ont travaillé hier. Laisse-leur 48 h.' };
-  return { key, rest: false, why: a === Infinity ? `Pas encore de séance ${m} dans ton historique.` : `${PROGRAMS[key].main[0]} : dernier travail il y a ${a} jours.` };
+  if (days.has(today)) return { key, rest: true, why: 'Séance faite, bravo. Place au repos.' };
+  if ([1, 2, 3].every(i => days.has(today - i))) return { key, rest: true, why: 'Trois jours d’affilée : récupère.' };
+  if (a < 2) return { key, rest: true, why: 'Muscles travaillés hier : laisse-leur 48 h.' };
+  return { key, rest: false, why: a === Infinity ? `Première séance ${m}.` : `${PROGRAMS[key].main[0]} : repos depuis ${a} jours.` };
 }
 
 /* ---------- lecture des données enregistrées ---------- */
