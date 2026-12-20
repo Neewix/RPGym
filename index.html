@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>RPGym</title>
-<meta name="claude:search" content="Carnet de musculation en salle, en français, façon jeu de rôle 16 bits. On lance une séance recommandée, on note séries, charges et répétitions, un chronomètre gère le repos. La séance se déroule une série à la fois, avec consignes et pauses, et un parcours pour débuter. Chaque séance donne de l'XP et du butin, blesse le boss de la semaine et avance des quêtes. Quêtes annexes à la maison ou dehors, équipement du héros, rangs musculaires, hauts faits. Pixel art au coucher du soleil. Gym RPG, workout tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#3f1e31">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Nunito+Sans:wght@400;600;800&display=swap">
@@ -52,13 +51,13 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{padding-
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:20px}
 dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}.top{position:sticky;top:-20px;z-index:1;margin:-20px -20px 0;padding:14px 12px 6px 20px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card)}
 #list button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px}
-#note{color:var(--ink);background:#8e2f3c;padding:4px 8px 4px 16px;display:flex;align-items:center;justify-content:space-between;min-height:48px}#note .x{color:inherit}
+#note{color:var(--ink);background:#8e2f3c;padding:10px 16px;text-align:center}
 #hero,#boss{animation:lift 1.6s steps(2) infinite}@keyframes lift{50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#hero,#boss{animation:none}}
 </style></head><body>
 <header id="scene"></header>
 <div id="hud"><div></div></div>
-<div id="note" hidden><span role="status"></span><button class="x" data-a="hush" aria-label="Masquer ce message">✕</button></div>
+<p id="note" role="status" hidden></p>
 <main></main>
 <div id="dock">
   <nav aria-label="Navigation"><button data-a="tab" data-v="seance">Séance</button><button data-a="tab" data-v="journal">Journal</button><button data-a="tab" data-v="heros">Héros</button><button data-a="tab" data-v="quetes">Quêtes</button></nav>
@@ -76,54 +75,22 @@ let storageOk = true;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('rpgym.' + k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem('rpgym.' + k, JSON.stringify(v)); } catch { storageOk = false; } };
 
-let cloud = load('cloud', {});     // dernière copie connue de la base
-let pending = load('pending', {}); // id -> séance à envoyer, ou null si à supprimer
+// id -> séance, quête annexe ou préférence. Clé « pending » gardée : les données des joueurs y sont déjà.
+let data = load('pending', {});
 let cur = load('current', null), walk = load('walk', null), timer = load('timer', {});
 timer = { len: timer.len || 90, end: timer.end || 0, left: timer.left ?? (timer.len || 90) }; // end > 0 : en marche ; sinon left = temps restant en pause
-let tab = 'seance', rich = [], sides = [], prefs = {}, adv, col = null, syncing = false, dbErr = '', hushed = '';
+let tab = 'seance', rich = [], sides = [], prefs = {}, adv;
 
 /* ---------- données ---------- */
 const compute = () => {
-  ({ rich, sides, prefs } = readSave({ ...cloud, ...pending }));
+  ({ rich, sides, prefs } = readSave(data));
   // Compétences et artéfacts : moment du choix, pour ne bonifier que la suite
   const picked = Object.fromEntries(Object.entries(prefs).filter(([k]) => /^(skill|art)-/.test(k)).map(([k, v]) => [k.replace(/^\w+-/, ''), +v || 0]));
   adv = chronicle(rich, sides, Date.now(), picked);
 };
-const put = (id, s) => { pending[id] = s; save('pending', pending); compute(); sync(); };
-async function sync() {
-  if (!col || syncing) return;
-  syncing = true;
-  try {
-    for (let id; (id = Object.keys(pending)[0]);) {
-      const s = pending[id];
-      if (s) await col.doc(id).set(s); else await col.doc(id).delete();
-      if (s) cloud[id] = s; else delete cloud[id];
-      if (pending[id] === s) delete pending[id];
-      save('cloud', cloud); save('pending', pending);
-    }
-    dbErr = '';
-  } catch (e) {
-    dbErr = e?.code === 'quota_exceeded' ? 'Base pleine : supprime d’anciennes séances.' : 'Synchronisation en attente. Séances gardées sur cet appareil.';
-  }
-  syncing = false; note();
-}
-async function connect() {
-  if (!window.claude?.use) { navigator.storage?.persist?.().catch(() => {}); return; } // hors claude.ai : stockage local seul
-  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-  const id = await user?.id();
-  if (!db || !id) { dbErr = 'Séances gardées sur cet appareil seulement.'; return note(); }
-  col = db.collection('data/users/' + id);
-  col.onSnapshot(snap => {
-    if (snap.metadata.fromCache) return;
-    cloud = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
-    save('cloud', cloud); compute(); hud();
-    if (!(tab === 'seance' && cur)) render();
-  }, () => { dbErr = 'Synchronisation coupée. Recharge la page pour réessayer.'; note(); });
-  sync();
-}
+const put = (id, s) => { if (s) data[id] = s; else delete data[id]; save('pending', data); compute(); note(); };
 function note() {
-  const lost = !storageOk && !col, m = lost ? 'Sauvegarde impossible dans ce navigateur : tes données seront perdues.' : dbErr;
-  $('#note span').textContent = m; $('#note').hidden = !m || (!lost && m === hushed); $('#note .x').hidden = lost;
+  $('#note').textContent = 'Sauvegarde impossible dans ce navigateur : tes données seront perdues.'; $('#note').hidden = storageOk;
 }
 
 /* ---------- décor ---------- */
@@ -461,22 +428,22 @@ const ACT = {
   },
   tip: d => { put('pref-tip-' + d.v, { v: 1 }); render(); },
   export: async () => {
-    const text = JSON.stringify(Object.fromEntries(Object.entries({ ...cloud, ...pending }).filter(([, v]) => v)));
+    const text = JSON.stringify(Object.fromEntries(Object.entries(data).filter(([, v]) => v)));
     open(`<h2>Sauvegarde</h2><p id="copied" role="status">Copie ce texte et garde-le dans une note.</p><textarea id="dump" readonly rows="6" aria-label="Sauvegarde" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea>`);
     $('#dump').value = text;
     try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Copiée. Colle-la dans une note ou sur un autre appareil.'; } catch { $('#dump').select(); }
   },
   import: () => open(`<h2>Restaurer</h2><p id="imsg" role="status">Colle ta sauvegarde. Elle s’ajoute à ton aventure.</p><textarea id="paste" rows="6" aria-label="Sauvegarde à restaurer" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea><button class="go" data-a="restore">Restaurer</button>`),
   restore: () => {
-    let data = null;
-    try { data = JSON.parse($('#paste').value); } catch {}
-    const good = data && typeof data === 'object' ? Object.entries(data).filter(([k, v]) => importable(k, v)) : [];
+    let pasted = null;
+    try { pasted = JSON.parse($('#paste').value); } catch {}
+    const good = pasted && typeof pasted === 'object' ? Object.entries(pasted).filter(([k, v]) => importable(k, v)) : [];
     if (!good.length) { $('#imsg').textContent = 'Sauvegarde illisible ou incomplète. Rien n’a été modifié.'; return; }
-    const all = { ...cloud, ...pending }, clash = good.filter(([k, v]) => all[k] && JSON.stringify(all[k]) !== JSON.stringify(v)).length;
+    const clash = good.filter(([k, v]) => data[k] && JSON.stringify(data[k]) !== JSON.stringify(v)).length;
     const add = () => {
-      for (const [k, v] of good) pending[k] = v;
-      save('pending', pending); sync(); render();
-      open(`<h2>Aventure restaurée</h2><p>Éléments importés : ${good.length} sur ${Object.keys(data).length}</p><button class="go" data-a="close">Continuer</button>`);
+      for (const [k, v] of good) data[k] = v;
+      save('pending', data); render();
+      open(`<h2>Aventure restaurée</h2><p>Éléments importés : ${good.length} sur ${Object.keys(pasted).length}</p><button class="go" data-a="close">Continuer</button>`);
     };
     clash ? ask('Remplacer l’existant ?', `Éléments remplacés par la sauvegarde : ${clash}`, 'Remplacer', add) : add();
   },
@@ -555,7 +522,6 @@ const ACT = {
     ask('Quitter la séance ?', n ? `Séries validées : ${n}` : 'Aucune série validée.', n ? 'Quitter sans enregistrer' : 'Quitter', out, 'Continuer la séance', 'hot', n ? '<button class="go" data-a="save">Enregistrer et terminer</button>' : '');
   },
   save: finish, // séries restantes ignorées : déjà annoncé par le choix
-  hush: () => { hushed = dbErr; note(); },
   yes: () => { dlg.close(); const f = onYes; onYes = null; f?.(); },
   close: () => dlg.close(),
   toggle: () => { const left = remain(); if (timer.end && left) setTimer({ end: 0, left }); else run(left || timer.len); },
@@ -590,15 +556,14 @@ document.addEventListener('input', e => {
   }
   save('current', cur);
 });
-addEventListener('online', sync);
 // Au retour sur l'app : nouveau jour, nouvelles quêtes
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); keepAwake(); if (!cur) render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); if (!cur) render(); } });
 let stale = false; // repos terminé pendant qu'un dialogue était ouvert
 dlg.addEventListener('close', () => { if (stale && cur) render(); stale = false; });
 
 resumeOld(cur);
 compute(); render(); tick();
-if (!window.claude?.use) navigator.serviceWorker?.register('sw.js').catch(() => {});
-connect().catch(() => { dbErr = 'Séances gardées sur cet appareil seulement.'; note(); });
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
 }
 </script></body></html>
