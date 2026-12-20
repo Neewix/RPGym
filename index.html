@@ -48,7 +48,7 @@ a{color:var(--go)}a.btn{display:grid;place-items:center;min-height:44px;border-r
 summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}summary::after{content:'+';margin-left:auto;font-size:1.5rem}details[open]>summary::after{content:'−'}details>div{display:grid;gap:12px;padding-bottom:8px}
 ::placeholder{color:var(--dim);opacity:1}h2:focus{outline:none}body.live{padding-bottom:24px}.live main{padding-top:16px;max-width:560px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{padding-inline:2px;font-size:min(1rem,4.4vw);background:none;color:var(--dim)}nav [aria-current=page]{background:var(--in);color:var(--ink)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{padding-inline:2px;font-size:min(1rem,4.4vw);background:none;color:var(--dim)}nav small{display:block;line-height:1;color:inherit}nav [aria-current=page]{background:var(--in);color:var(--ink)}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:20px}
 dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}.top{position:sticky;top:-20px;z-index:1;margin:-20px -20px 0;padding:14px 12px 6px 20px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card)}
 #list button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px}
@@ -61,7 +61,7 @@ dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}.top{posi
 <div id="note" hidden><span role="status"></span><button class="x" data-a="hush" aria-label="Masquer ce message">✕</button></div>
 <main></main>
 <div id="dock">
-  <nav aria-label="Navigation"><button data-a="tab" data-v="seance">Séance</button><button data-a="tab" data-v="quetes">Quêtes</button><button data-a="tab" data-v="heros">Héros</button><button data-a="tab" data-v="journal">Journal</button></nav>
+  <nav aria-label="Navigation"><button data-a="tab" data-v="seance">Séance</button><button data-a="tab" data-v="journal">Journal</button><button data-a="tab" data-v="heros">Héros</button><button data-a="tab" data-v="quetes">Quêtes</button></nav>
 </div>
 <p id="say" class="sr" role="status"></p>
 <dialog id="dlg" aria-labelledby="dt"><div></div></dialog>
@@ -70,7 +70,7 @@ dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}.top{posi
 {
 const $ = q => document.querySelector(q), main = $('main'), dlg = $('#dlg'), box = $('#dlg>div');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-const X = (a, label) => `<button class="x" data-a="${a}" aria-label="${label}">✕</button>`;
+const X = (a, label, v = '') => `<button class="x" data-a="${a}" data-v="${v}" aria-label="${label}">✕</button>`;
 const fmt = n => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 let storageOk = true;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('rpgym.' + k)) ?? d; } catch { return d; } };
@@ -146,7 +146,7 @@ function scene(rank) {
   const h = worn('head'), hc = tint('head');
   const hat = h < 0 ? '' : h < 2 ? `<path d="M24 12H72V20H24z" fill="${hc}"/>` : h === 2 ? `<path d="M24-2H72V16H24z" fill="${hc}"/><path d="M24 10H16V-6H8V-10H20V4H24zM72 10H80V-6H88V-10H76V4H72z" fill="#fff1e2"/>` : `<path d="M26 8V-8H34V-2H44V-10H52V-2H62V-8H70V8z" fill="${hc}"/>`;
   const pet = tint('pet') ? `<g transform="translate(160 219)">${draw(PET, 5, { c: tint('pet'), e: '#2a1322' })}</g>` : '';
-  const [g, d] = BOSS_COL[adv.boss.look], foe = adv.boss.dead ? '' : `<path d="M410 262h160v8H410z" fill="#2a1322"/><g transform="translate(416 95)"><g id="boss" style="animation-delay:-.8s">${draw(GOLEM, 12.8, { g, d, y: '#ffd75e' })}</g></g>`;
+  const [g, d] = BOSS_COL[adv.boss.look], foe = adv.boss.dead || !has('boss') ? '' : `<path d="M410 262h160v8H410z" fill="#2a1322"/><g transform="translate(416 95)"><g id="boss" style="animation-delay:-.8s">${draw(GOLEM, 12.8, { g, d, y: '#ffd75e' })}</g></g>`;
   $('#scene').innerHTML = `<svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${adv.boss.dead ? 'Ton héros soulève une barre, le boss est vaincu' : 'Ton héros soulève une barre face au boss de la semaine'}">
   <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#e8506a"/><stop offset="1" stop-color="#ffc27d"/></linearGradient></defs>
   <rect width="800" height="300" fill="url(#g)"/>
@@ -163,9 +163,19 @@ function hud() {
   const l = levelOf(adv.xp);
   if (cur) return;
   scene(l.rank);
+  const next = UNLOCKS.find(u => u.lv > reached());
   $('#hud>div').innerHTML = `<div class="row"><h1>Niveau ${l.level}</h1><span class="px" style="font-size:1.75rem">${esc(adv.badges.some(b => b.got && b.title === prefs.title) ? prefs.title : l.title)}</span></div>
-  <div class="bar" style="margin:10px 0 6px"><i style="width:${l.into / l.need * 100}%"></i></div><small>${fmt(l.into)} / ${fmt(l.need)} XP avant le niveau ${l.level + 1}</small>`;
+  <div class="bar" style="margin:10px 0 6px"><i style="width:${l.into / l.need * 100}%"></i></div><div class="row"><small>${fmt(l.into)} / ${fmt(l.need)} XP</small><small>${next ? `Niveau ${next.lv} : ${next.name}` : `Niveau ${l.level + 1}`}</small></div>`;
 }
+
+/* ---------- déblocages et tutoriel ---------- */
+// Qui a déjà fait une quête annexe garde l'accès aux quêtes
+const reached = () => Math.max(levelOf(adv.xp).level, walk || sides.length ? unlock('day').lv : 1);
+const unlock = id => UNLOCKS.find(u => u.id === id), has = id => reached() >= unlock(id).lv;
+const tip = (id, text, when) => when && !prefs['tip-' + id] ? `<div class="card" style="box-shadow:inset 4px 0 0 var(--go);padding-block:6px"><div class="row" style="flex-wrap:nowrap"><span>${text}</span>${X('tip', 'Masquer l’astuce', id)}</div></div>` : '';
+// Une astuce de jeu ne s'affiche qu'autour du déblocage : un joueur avancé ne les revoit pas
+const newTip = id => tip(id, unlock(id).tip, reached() <= unlock(id).lv + 3);
+const news = from => UNLOCKS.filter(u => u.lv > from && u.lv <= reached()).map(u => `<div><h3>Débloqué : ${u.name}</h3><button data-a="tab" data-v="${u.tab}" data-s="${u.id}" style="margin-top:8px">Découvrir</button></div>`).join('');
 
 /* ---------- vues ---------- */
 const questList = (type, keep = () => true) => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).filter(keep).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? '✓ ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
@@ -178,7 +188,7 @@ const welcome = () => `<section><h2>Par où commencer ?</h2>
   <button data-a="level" data-v="reg" style="text-align:left;padding:16px"><span class="px">Je m’entraîne déjà</span><br>Séances par muscle, barres et haltères</button>
   <small>Modifiable à tout moment.</small>
   <small>Problème cardiaque, blessure, grossesse ou longue inactivité : avis médical d’abord.</small></section>`;
-const bossCard = () => { const b = adv.boss; return `<section><h2>${b.dead ? 'Boss vaincu' : 'Boss de la semaine'}</h2><div class="card"><div class="row"><h3>${b.name}</h3><b>${b.dead ? 'Le prochain arrive lundi' : `${b.left} / ${b.hp} PV`}</b></div>${b.dead ? '' : `<div class="bar"><i style="width:${b.left / b.hp * 100}%"></i></div>`}</div>
+const bossCard = () => { const b = adv.boss; return `<section id="u-boss"><h2>${b.dead ? 'Boss vaincu' : 'Boss de la semaine'}</h2>${newTip('boss')}<div class="card"><div class="row"><h3>${b.name}</h3><b>${b.dead ? 'Le prochain arrive lundi' : `${b.left} / ${b.hp} PV`}</b></div>${b.dead ? '' : `<div class="bar"><i style="width:${b.left / b.hp * 100}%"></i></div>`}</div>
   <div class="card"><div class="row"><h3>Flamme : ${adv.flame} semaine${adv.flame > 1 ? 's' : ''}</h3><b>${Math.min(2, adv.weekSessions)} / 2 séances</b></div>${adv.shields ? `<small>Boucliers : ${adv.shields}</small>` : ''}</div></section>`; };
 // Bonus promis si la séance a lieu aujourd'hui
 function bonusText() {
@@ -193,11 +203,11 @@ function home() {
   return `<section><h2>${r.rest ? 'Repos conseillé' : easy ? 'Ta prochaine séance' : 'Séance du jour : ' + p.name}</h2><p>${r.why}</p>
   ${bonusText() ? `<b style="color:var(--go)">${bonusText()}</b>` : ''}
   <div class="card">${r.rest || easy ? `<h3>${r.rest ? 'Prochaine séance : ' : ''}${p.name}</h3>` : ''}<details><summary>${minutes(ex)} min environ, ${ex.length} exercices</summary><div><ul>${ex.map(e => `<li class="row" style="flex-wrap:nowrap"><span>${e.n}</span><b style="text-align:right">${easy ? `${e.sets.length} séries` : `${e.sets.length} × ${e.sets[0].r}${e.sets[0].kg ? ` à ${fmt(e.sets[0].kg)} kg` : ''}`}</b></li>`).join('')}</ul></div></details>
-  <button class="${r.rest ? '' : 'go'} big" data-a="start" data-v="${r.key}">${r.rest ? 'M’entraîner quand même' : 'Commencer'}</button>${r.rest ? '<button class="go" data-a="tab" data-v="quetes">Faire une quête annexe</button>' : ''}</div>
+  <button class="${r.rest ? '' : 'go'} big" data-a="start" data-v="${r.key}">${r.rest ? 'M’entraîner quand même' : 'Commencer'}</button>${r.rest && has('day') ? '<button class="go" data-a="tab" data-v="quetes" data-s="side">Faire une quête annexe</button>' : ''}</div>
   ${easy && rich.length >= 20 ? '<div class="card"><h3>Tu maîtrises les bases</h3><p>Essaie les séances par muscle, quand tu veux.</p><button data-a="level" data-v="reg">Passer au parcours suivant</button></div>' : ''}
   <details><summary>Changer de séance ou de parcours</summary><div><div class="two">${others.map(([k, v]) => `<button data-a="start" data-v="${k}">${v.name}</button>`).join('')}<button data-a="start" data-v="">Séance libre</button></div><button data-a="level" data-v="${easy ? 'reg' : 'new'}">${easy ? 'Parcours : je m’entraîne déjà' : 'Parcours : je débute ou je reprends'}</button></div></details>
   ${easy ? WORDS : ''}</section>
-  ${rich.length ? bossCard() : ''}`;
+  ${rich.length && has('boss') ? bossCard() : ''}`;
 }
 
 /* ---------- séance guidée : une étape à l'écran à la fois ---------- */
@@ -219,11 +229,11 @@ function guided() {
   ${timerBox()}<section><p>Puis une série très légère, non comptée : <b>${esc(cur.ex[0]?.n)}</b></p><button class="go big" data-a="go">Première série</button></section>`;
   if (cur.phase === 'end') return `<section>${progress()}<h2 tabindex="-1">Dernière étape</h2><p>Marche deux minutes et bois un peu.</p></section>${effort()}<section><button class="go big" data-a="finish">Enregistrer la séance</button>${cur.last ? '<button class="flat" data-a="undo">Corriger la dernière série</button>' : ''}</section>`;
   const [i, j] = cur.at, e = cur.ex[i], s = e.sets[j], d = info(e.n);
-  if (cur.phase === 'rest') return `<section>${progress()}<h2 tabindex="-1">Repos</h2></section>${timerBox()}
+  if (cur.phase === 'rest') return `<section>${progress()}<h2 tabindex="-1">Repos</h2></section>${timerBox()}${effort()}${cur.last ? tip('rest', 'Ton ressenti règle la charge suivante.', rich.length < 2) : ''}
   <button class="go big" data-a="go">Passer à la suite</button>
   <section class="card" style="gap:4px"><small>Ensuite</small><h3>${esc(e.n)}</h3><p id="next">${nextText()}</p></section>
-  ${effort()}${cur.last ? '<button class="flat" data-a="undo">Corriger la dernière série</button>' : ''}`;
-  return `<section>${progress()}<h2 tabindex="-1">${esc(e.n)}</h2><p class="px">Série ${j + 1} sur ${e.sets.length}</p>${d.cue ? `<details ${isEasy() && !j ? 'open' : ''}><summary>Comment faire</summary><div><p>${d.cue}</p></div></details>` : ''}</section>
+  ${cur.last ? '<button class="flat" data-a="undo">Corriger la dernière série</button>' : ''}`;
+  return `<section>${progress()}<h2 tabindex="-1">${esc(e.n)}</h2><p class="px">Série ${j + 1} sur ${e.sets.length}</p>${tip('set', 'Fais ta série, ajuste les chiffres, puis valide.', rich.length < 2)}${d.cue ? `<details ${isEasy() && !j ? 'open' : ''}><summary>Comment faire</summary><div><p>${d.cue}</p></div></details>` : ''}</section>
   <section><label for="skg"><b>${d.bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'}</b></label><div class="dial"><button data-a="step" data-f="kg" data-d="-2.5" aria-label="Retirer 2,5 kg">−</button><input id="skg" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0"><button data-a="step" data-f="kg" data-d="2.5" aria-label="Ajouter 2,5 kg">+</button></div>
   ${s.kg || d.bw ? (e.hint ? `<small>${esc(e.hint)}</small>` : '') : '<p>Commence léger : garde 2 ou 3 répétitions en réserve.</p>'}
   <label for="sr"><b>Répétitions</b></label><div class="dial"><button data-a="step" data-f="r" data-d="-1" aria-label="Retirer une répétition">−</button><input id="sr" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}"><button data-a="step" data-f="r" data-d="1" aria-label="Ajouter une répétition">+</button></div></section>
@@ -247,15 +257,15 @@ function sideCards() {
   if (walk) g = walk.lat == null ? `<p>${walk.why} Marche ${walk.min} min à la place.</p><p id="gdist" class="px" style="font-size:2rem"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=parc" target="_blank" rel="noopener">Trouver un parc dans Maps</a><button class="go" id="gok" data-a="arrive" disabled>Terminer la marche</button>`
     : `<p id="gdist" class="px" style="font-size:2rem" role="status">Localisation…</p><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${walk.lat.toFixed(5)},${walk.lon.toFixed(5)}&travelmode=walking" target="_blank" rel="noopener">Itinéraire dans Maps</a><small>Lieu privé ou dangereux ? Change de point. Maps envoie ce point à Google.</small><button data-a="newpoint">Changer de point</button>`;
   else g = did('gps') ? '<b>✓ Fait aujourd’hui</b>' : `<p>Rejoins à pied un point tiré au hasard.</p><div class="row">${[500, 1000, 2000].map(d => `<button data-a="walk" data-v="${d}" style="flex:1">${d < 1000 ? d + ' m' : d / 1000 + ' km'}</button>`).join('')}</div><small>Ta position reste sur ton téléphone.</small>`;
-  return `<section><h2>Quêtes annexes</h2><small>Pour les jours sans salle.</small><div class="card"><div class="row" style="flex-wrap:nowrap"><h3 style="flex:1">Point mystère</h3><span class="px" style="white-space:nowrap">+${SIDE_XP.gps} XP</span>${walk ? X('unwalk', 'Abandonner la marche') : ''}</div>${g}</div><div class="two">${simple('home', 'À la maison')}${simple('out', 'Dehors')}</div></section>`;
+  return `<section id="u-side"><h2>Quêtes annexes</h2><small>Pour les jours sans salle.</small><div class="card"><div class="row" style="flex-wrap:nowrap"><h3 style="flex:1">Point mystère</h3><span class="px" style="white-space:nowrap">+${SIDE_XP.gps} XP</span>${walk ? X('unwalk', 'Abandonner la marche') : ''}</div>${g}</div><div class="two">${simple('home', 'À la maison')}${simple('out', 'Dehors')}</div></section>`;
 }
 function hero() {
   const got = adv.badges.filter(b => b.got), todo = adv.badges.filter(b => !b.got);
   const item = (slot, i) => `<button data-a="wear" data-s="${slot}" data-v="${i}" aria-pressed="${worn(slot) === i}" class="r${i}" style="display:flex;gap:10px;align-items:center;text-align:left"><i style="flex:none;width:18px;height:18px;border-radius:3px;background:${SLOTS[slot].items[i][1]}"></i><span>${SLOTS[slot].items[i][0]}<br><small>${RARITIES[i]}${worn(slot) === i ? ', porté' : ''}</small></span></button>`;
-  return `<section><h2>Équipement</h2><small>${adv.owned.size} / 20 objets</small>${Object.entries(SLOTS).map(([k, s]) => { const own = [0, 1, 2, 3].filter(i => adv.owned.has(k + i)); return own.length ? `<div class="card"><h3>${s.name}</h3><div class="two">${own.map(i => item(k, i)).join('')}</div></div>` : `<div class="card row" style="display:flex"><h3>${s.name}</h3><small>Vide</small></div>`; }).join('')}</section>
-  <section><h2>Rangs musculaires</h2><ul>${adv.muscles.map(m => `<li class="card" style="grid-template-columns:44px minmax(0,1fr);align-items:center"><span class="px" style="font-size:2.75rem">${m.rank}</span><div><div class="row"><b>${m.m}</b><small>${m.next ? `${m.v} / ${m.next} séries` : `${m.v} séries`}</small></div><div class="bar"><i style="width:${m.part * 100}%"></i></div></div></li>`).join('')}</ul></section>
+  return `<section><h2>Équipement</h2>${newTip('hero')}<small>${adv.owned.size} / 20 objets</small>${Object.entries(SLOTS).map(([k, s]) => { const own = [0, 1, 2, 3].filter(i => adv.owned.has(k + i)); return own.length ? `<div class="card"><h3>${s.name}</h3><div class="two">${own.map(i => item(k, i)).join('')}</div></div>` : `<div class="card row" style="display:flex"><h3>${s.name}</h3><small>Vide</small></div>`; }).join('')}</section>
+  ${!has('ranks') ? '' : `<section id="u-ranks"><h2>Rangs musculaires</h2>${newTip('ranks')}<ul>${adv.muscles.map(m => `<li class="card" style="grid-template-columns:44px minmax(0,1fr);align-items:center"><span class="px" style="font-size:2.75rem">${m.rank}</span><div><div class="row"><b>${m.m}</b><small>${m.next ? `${m.v} / ${m.next} séries` : `${m.v} séries`}</small></div><div class="bar"><i style="width:${m.part * 100}%"></i></div></div></li>`).join('')}</ul></section>
   <section><h2>Hauts faits</h2>${got.length ? `<small>Touche un titre pour l’afficher.</small><div class="two">${got.map(b => `<button data-a="title" data-v="${esc(b.title)}" aria-pressed="${prefs.title === b.title}" style="text-align:left"><span class="px">${b.title}</span><br><small>${b.label}</small></button>`).join('')}</div>` : ''}
-  ${todo.length ? `<details><summary>À débloquer : ${todo.length}</summary><div class="two">${todo.map(b => `<div class="card" style="gap:0"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></details>` : ''}</section>`;
+  ${todo.length ? `<details><summary>À obtenir : ${todo.length}</summary><div class="two">${todo.map(b => `<div class="card" style="gap:0"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></details>` : ''}</section>`}`;
 }
 const backup = () => `<section><h2>Sauvegarde</h2><small>Garde une copie ou change d’appareil.</small><div class="row" style="justify-content:start"><button data-a="export">Copier</button><button data-a="import">Restaurer</button></div></section>`;
 // Repos conseillé : on ne montre aucun objectif du jour qui pousserait à s'entraîner
@@ -265,22 +275,29 @@ function dayQuests() {
   if (rich.some(s => dayNum(s.t) === dayNum(now))) return `<section>${title}${questList('day', q => q.done)}<small>C’est bon pour aujourd’hui.</small></section>`;
   return `<section>${title}<div class="card"><h3>Jour de repos</h3><p>Récupérer fait partie de l’entraînement.</p></div></section>`;
 }
-const quests = () => { const block = k => `<section><h2>${QUESTS[k].name}</h2>${questList(k)}</section>`; return dayQuests() + sideCards() + block('week') + block('month') + RULES; };
-const journal = () => `<section><h2>Journal</h2>${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp} XP</span></div>
+const quests = () => { const block = k => has(k) ? `<section id="u-${k}"><h2>${QUESTS[k].name}</h2>${newTip(k)}${questList(k)}</section>` : ''; return newTip('day') + dayQuests() + sideCards() + block('week') + block('month') + RULES; };
+const journal = () => `<section><h2>Journal</h2>${tip('log', 'Ouvre une séance pour la corriger. « Refaire » la relance.', rich.length > 0 && rich.length < 4)}${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp} XP</span></div>
   <small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })}, ${s.nSets} série${s.nSets > 1 ? 's' : ''}${s.volume ? `, ${fmt(s.volume)} kg` : ''}</small>
   ${s.records.length ? `<b style="color:var(--go)">Record : ${s.records.map(esc).join(', ')}</b>` : ''}
-  ${adv.loot.filter(l => l.from === s.id).map(l => `<span class="tag r${l.rarity}">${l.name}, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</span>`).join('')}
+  ${!has('hero') ? '' : adv.loot.filter(l => l.from === s.id).map(l => `<span class="tag r${l.rarity}">${l.name}, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</span>`).join('')}
   <details><summary>Détails</summary><div>${s.restXp || s.backXp ? `<small>${[s.restXp && `${s.restXp} XP de repos`, s.backXp && `${s.backXp} XP de retour`].filter(Boolean).join(', ')}</small>` : ''}<ul>${s.ex.map(e => `<li><b>${esc(e.n)}</b><br><small>${e.sets.filter(x => x.ok).map(x => x.kg ? `${fmt(x.r)} × ${fmt(x.kg)} kg` : `${fmt(x.r)} reps`).join(', ')}</small></li>`).join('')}</ul>
   <div class="row"><button data-a="edit" data-v="${esc(s.id)}">Modifier</button><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></div></details>
   <button data-a="again" data-v="${esc(s.id)}">Refaire</button></li>`).join('')}</ul>` : '<div class="card"><h3>Page blanche</h3><p>Ta première séance s’écrira ici.</p><button class="go" data-a="tab" data-v="seance">Voir la séance du jour</button></div>'}</section>${sides.length ? `<section><h2>Quêtes annexes faites</h2><ul>${[...sides].sort((a, b) => b.t - a.t).map(s => `<li class="card"><b>${esc(s.label)}</b><div class="row"><small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, +${SIDE_XP[s.type]} XP</small><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></li>`).join('')}</ul></section>` : ''}` + backup();
 
 function render() {
-  if (cur) tab = 'seance';
-  compute(); hud();
+  compute();
+  const lockOf = v => ({ heros: 'hero', quetes: 'day' })[v];
+  if (cur || (lockOf(tab) && !has(lockOf(tab)))) tab = 'seance';
+  hud();
   main.innerHTML = tab === 'quetes' ? quests() : tab === 'heros' ? hero() : tab === 'journal' ? journal() : !cur ? home() : cur.edit || cur.plan ? workout() : guided();
   document.body.classList.toggle('live', !!cur); $('#dock').hidden = $('#hud').hidden = !!cur;
   shown = ''; tick(); keepAwake();
-  document.querySelectorAll('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('nav button').forEach(b => {
+    b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+    const id = lockOf(b.dataset.v), shut = id && !has(id);
+    b.dataset.lock = shut ? id : ''; b.querySelector('small')?.remove();
+    if (shut) b.insertAdjacentHTML('beforeend', `<small>Niv. ${unlock(id).lv}</small>`);
+  });
   $('#scene').hidden = !(tab === 'heros' || (tab === 'seance' && !cur));
   walkTick();
   note();
@@ -342,10 +359,10 @@ let watch = null, here = null;
 const setWalk = w => { walk = w; save('walk', w); if (!w && watch !== null) { navigator.geolocation.clearWatch(watch); watch = null; } };
 const pos = c => ({ lat: c.latitude, lon: c.longitude });
 function finishSide(type, label) {
-  const now = Date.now(), x0 = adv.xp, dead0 = adv.boss.dead;
+  const now = Date.now(), x0 = adv.xp, dead0 = adv.boss.dead, r0 = reached();
   put(sideId(type, now), { kind: 'side', id: sideId(type, now), t: now, type, label });
   render();
-  open(`<h2>Quête accomplie</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(adv.xp - x0)} XP</p><p>${adv.boss.dead && !dead0 ? `${adv.boss.name} est vaincu ! Butin dans l’onglet Héros.` : adv.boss.dead ? 'Le boss est déjà à terre.' : `${adv.boss.name} perd 20 PV.`}</p><button class="go big" data-a="close">Continuer</button>`);
+  open(`<h2>Quête accomplie</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(adv.xp - x0)} XP</p>${!has('boss') ? '' : `<p>${adv.boss.dead && !dead0 ? `${adv.boss.name} est vaincu ! Butin dans l’onglet Héros.` : adv.boss.dead ? 'Le boss est déjà à terre.' : `${adv.boss.name} perd 20 PV.`}</p>`}${news(r0)}<button class="go big" data-a="close">Continuer</button>`);
 }
 function goWalk(dist) {
   // Sans GPS : marche minutée équivalente, aller-retour à 80 m/min
@@ -392,8 +409,8 @@ function pickList(q) {
 function finish() {
   const ex = cur.ex.map(({ n, m, rest, sets }) => ({ n, m, rest, sets: sets.filter(s => s.ok && s.r > 0) })).filter(e => e.sets.length);
   if (!ex.length) return open('<h2>Aucune série validée</h2><p>Valide au moins une série d’abord.</p><button class="go" data-a="close">Compris</button>');
-  const before = adv.xp, l0 = levelOf(before), b0 = adv.boss, now = Date.now();
-  const done = () => Object.entries(QUESTS).flatMap(([k, q]) => questState(rich, k, q.num(now)).filter(x => x.done).map(x => x.label + ' (' + q.name.toLowerCase() + ')'));
+  const before = adv.xp, r0 = reached(), l0 = levelOf(before), b0 = adv.boss, now = Date.now();
+  const kinds = Object.entries(QUESTS).filter(([k]) => has(k)), done = () => kinds.flatMap(([k, q]) => questState(rich, k, q.num(now)).filter(x => x.done).map(x => x.label + ' (' + q.name.toLowerCase() + ')'));
   const q0 = done(), { edit, id } = cur;
   const s = { id, start: cur.start, t: edit ? cur.t : now, name: cur.name.trim() || 'Séance', ex };
   cur = null; save('current', null);
@@ -405,14 +422,18 @@ function finish() {
   open(`<h2>${l1.level > l0.level ? `Niveau ${l1.level} atteint !` : 'Séance terminée'}</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(after - before)} XP</p>
   <p>${me.nSets} série${me.nSets > 1 ? 's' : ''}, ${me.nReps} répétitions${me.volume ? `, ${fmt(me.volume)} kg` : ''}</p>
   ${me.backXp ? `<p>Content de te revoir : +${me.backXp} XP</p>` : ''}${me.restXp ? `<p>Bonus de repos : +${me.restXp} XP</p>` : ''}
-  ${b0.dead ? '' : `<div><h3>${crit ? `${adv.boss.name} est vaincu !` : `${adv.boss.name} : −${b0.left - adv.boss.left} PV`}</h3><div class="bar"><i style="width:${adv.boss.left / adv.boss.hp * 100}%"></i></div></div>`}
-  <div><h3>Butin</h3>${loot.map(l => `<p class="r${l.rarity}"><b>${l.name}</b>, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</p>`).join('')}</div>
-  ${me.records.length ? `<div><h3>Records battus</h3><p>${me.records.map(esc).join(', ')}</p></div>` : ''}${got.length ? `<div><h3>Quêtes accomplies</h3><p>${got.join('<br>')}</p></div>` : ''}<button class="go big" data-a="close">Continuer</button>`);
+  ${b0.dead || !has('boss') ? '' : `<div><h3>${crit ? `${adv.boss.name} est vaincu !` : `${adv.boss.name} : −${b0.left - adv.boss.left} PV`}</h3><div class="bar"><i style="width:${adv.boss.left / adv.boss.hp * 100}%"></i></div></div>`}
+  ${!has('hero') ? '' : `<div><h3>Butin</h3>${loot.map(l => `<p class="r${l.rarity}"><b>${l.name}</b>, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</p>`).join('')}</div>`}
+  ${me.records.length ? `<div><h3>Records battus</h3><p>${me.records.map(esc).join(', ')}</p></div>` : ''}${got.length ? `<div><h3>Quêtes accomplies</h3><p>${got.join('<br>')}</p></div>` : ''}${news(r0)}<button class="go big" data-a="close">Continuer</button>`);
 }
 const load0 = len => setTimer({ len, left: len, end: 0 });
 const fresh = (name, ex) => { load0(300); cur = { phase: ex.length ? 'warm' : 'set', plan: !ex.length, at: nextSet(ex), id: crypto.randomUUID?.() ?? 's' + Date.now() + Math.random().toString(36).slice(2), start: Date.now(), name, ex }; tab = 'seance'; step(); };
 const ACT = {
-  tab: d => { tab = d.v; render(); scrollTo(0, 0); },
+  tab: d => {
+    if (d.lock) { const u = unlock(d.lock); return open(`<h2>${u.name}</h2><p>S’ouvre au niveau ${u.lv}. Tu es au niveau ${levelOf(adv.xp).level}.</p><button data-a="close">Compris</button>`); }
+    dlg.close(); tab = d.v; render(); scrollTo(0, 0); if (d.s) $('#u-' + d.s)?.scrollIntoView();
+  },
+  tip: d => { put('pref-tip-' + d.v, { v: 1 }); render(); },
   export: async () => {
     const text = JSON.stringify(Object.fromEntries(Object.entries({ ...cloud, ...pending }).filter(([, v]) => v)));
     open(`<h2>Sauvegarde</h2><p id="copied" role="status">Copie ce texte et garde-le dans une note.</p><textarea id="dump" readonly rows="6" aria-label="Sauvegarde" style="width:100%;font-size:1rem;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea>`);

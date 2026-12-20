@@ -125,3 +125,13 @@ test('ancienne séance en cours : reprise à la première série non faite', () 
   const now = { ...old, phase: 'rest', at: [0, 1] }; a.deepEqual(L.resumeOld({ ...now }), now);
   a.equal(L.resumeOld(null), null);
 });
+
+test('déblocages : une nouveauté à la fois, tout ouvert en 8 séances de débutant', () => {
+  const level = n => L.levelOf(L.chronicle(L.enrich(Array.from({ length: n }, (_, k) => {
+    const p = L.PROGRAMS['ab'[k % 2]], ex = p.list.map(x => L.exoFrom(x, [], '', true)); ex.forEach(e => e.sets.forEach(s => s.ok = true));
+    return { id: 'u' + k, t: at(1 + 7 * (k >> 1) + k % 2 * 2 - 28), name: p.name, ex };
+  })), [], at(1 + 7 * (n - 1 >> 1) + (n - 1) % 2 * 2 - 28)).xp).level;
+  const open = n => L.UNLOCKS.filter(u => u.lv <= level(n)).length, steps = [1, 2, 3, 4, 5, 6, 7, 8].map(open);
+  a.equal(steps[0], 1); a.equal(steps.at(-1), L.UNLOCKS.length);
+  steps.forEach((v, i) => a.ok(v - (steps[i - 1] ?? 0) <= 1, steps.join()));
+});

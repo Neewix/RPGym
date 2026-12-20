@@ -215,6 +215,17 @@ function levelOf(xp) {
   return { level, into: xp, need, rank, title: RANKS[rank][1] };
 }
 
+// Le jeu s'ouvre petit à petit. Seul l'affichage attend : XP et butin comptent dès le début.
+// Jamais de blocage sur les séances, les exercices, le journal ou la sauvegarde.
+const UNLOCKS = [
+  { id: 'hero', lv: 2, name: 'Héros', tab: 'heros', tip: 'Une séance, un objet. Touche un objet pour le porter.' },
+  { id: 'boss', lv: 4, name: 'Boss et flamme', tab: 'seance', tip: 'Tes séries blessent le boss. Deux séances par semaine font grandir la flamme.' },
+  { id: 'day', lv: 6, name: 'Quêtes', tab: 'quetes', tip: 'Les quotidiennes avancent seules en séance. Les annexes occupent les jours sans salle.' },
+  { id: 'week', lv: 8, name: 'Quêtes hebdomadaires', tab: 'quetes', tip: 'Elles repartent à zéro chaque lundi.' },
+  { id: 'ranks', lv: 9, name: 'Rangs et hauts faits', tab: 'heros', tip: 'Chaque série fait monter le rang du muscle travaillé.' },
+  { id: 'month', lv: 12, name: 'Quêtes mensuelles', tab: 'quetes', tip: 'De gros objectifs, à ton rythme.' },
+];
+
 const STEP = 2.5, round = kg => Math.max(0, Math.round(kg / STEP) * STEP);
 // Charge de la série suivante selon le ressenti : 1 facile, 2 bien, 3 trop dur
 const adjustLoad = (kg, f) => !kg ? 0 : f === 1 ? kg + STEP : f === 3 ? Math.min(Math.max(STEP, kg - STEP), Math.max(STEP, round(kg * .9))) : kg;
@@ -295,4 +306,4 @@ function resumeOld(cur) {
   return cur;
 }
 
-if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId, importable, readSave, resumeOld };
+if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId, importable, readSave, resumeOld, UNLOCKS };
