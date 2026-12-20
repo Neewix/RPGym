@@ -80,6 +80,7 @@ const QUESTS = {
 function enrich(sessions) {
   const best = {};
   let prev = null; // jour de la séance précédente
+  const perWeek = {};
   return [...sessions].sort((a, b) => a.t - b.t).map(s => {
     const sets = doneSets(s), top = {}, records = [];
     for (const e of s.ex) for (const x of e.sets) if (x.ok && x.r > 0) top[e.n] = Math.max(top[e.n] || 0, setScore(x));
@@ -91,9 +92,9 @@ function enrich(sessions) {
     const day = dayNum(s.t), gap = prev === null ? 0 : day - prev;
     const base = sets.length ? 50 + 10 * Math.min(sets.length, 25) + 25 * records.length : 0;
     const restXp = Math.round(base * .25 * Math.min(2, Math.max(0, gap - 1))), backXp = sets.length && gap >= 6 ? 100 : 0;
-    if (sets.length) prev = day;
+    if (sets.length) { prev = day; perWeek[weekNum(s.t)] = (perWeek[weekNum(s.t)] || 0) + 1; }
     return {
-      ...s, restXp, backXp, records, nSets: sets.length,
+      ...s, gap, nthInWeek: sets.length ? perWeek[weekNum(s.t)] : 0, restXp, backXp, records, nSets: sets.length,
       nReps: sets.reduce((a, x) => a + x.r, 0),
       volume: sets.reduce((a, x) => a + (x.kg || 0) * x.r, 0),
       exos: Object.keys(top),
@@ -169,7 +170,8 @@ const BADGES = [
 ].map(([label, title, test]) => ({ label, title, test }));
 
 // Recalcule toute l'aventure. rich : séances enrichies, sides : quêtes annexes.
-function chronicle(rich, sides, now) {
+// picked : id de compétence ou d'artéfact -> moment où il a été pris ou équipé (0 ou absent : inactif)
+function chronicle(rich, sides, now, picked = {}) {
   let xp = rich.reduce((a, s) => a + s.xp, 0) + sides.reduce((a, s) => a + SIDE_XP[s.type], 0);
   for (const type in QUESTS)
     for (const n of new Set(rich.map(s => QUESTS[type].num(s.t))))
@@ -199,12 +201,21 @@ function chronicle(rich, sides, now) {
   const ctx = { n: rich.length, records: METRICS.records(rich), volume: rich.reduce((a, s) => a + s.volume, 0), kills, maxFlame, backs: rich.filter(s => s.backXp).length, sides: sides.length };
   const badges = BADGES.map(b => ({ label: b.label, title: b.title, got: b.test(ctx) }));
   xp += 50 * badges.filter(b => b.got).length;
+  // Bonus passifs : seulement pour ce qui suit leur choix, l'XP passée ne bouge jamais
+  const artifacts = ARTIFACTS.map(x => ({ ...x, got: x.got(ctx) }));
+  const active = [...SKILLS, ...artifacts.filter(x => x.got)].filter(x => picked[x.id] > 0);
+  const bonus = {};
+  for (const e of [...rich, ...sides]) {
+    const pct = Math.min(.5, active.filter(x => e.t >= picked[x.id] && (e.kind ? x.side : x.on?.(e))).reduce((a, x) => a + x.pct, 0));
+    const add = Math.round((e.kind ? SIDE_XP[e.type] : e.xp) * pct);
+    if (add) { bonus[e.id] = add; xp += add; }
+  }
   const muscles = MUSCLES.map(m => {
     const v = rich.flatMap(s => s.ex).filter(e => e.m === m).reduce((a, e) => a + e.sets.filter(x => x.ok && x.r > 0).length, 0);
     const i = MUSCLE_RANKS.findLastIndex(r => v >= r[0]), next = MUSCLE_RANKS[i + 1];
     return { m, v, rank: MUSCLE_RANKS[i][1], next: next?.[0], part: next ? (v - MUSCLE_RANKS[i][0]) / (next[0] - MUSCLE_RANKS[i][0]) : 1 };
   });
-  return { xp, boss, kills, flame, shields, weekSessions: rich.filter(s => weekNum(s.t) === cur).length, loot, owned, badges, muscles };
+  return { xp, boss, kills, flame, shields, weekSessions: rich.filter(s => weekNum(s.t) === cur).length, loot, owned, badges, muscles, artifacts, bonus };
 }
 
 const RANKS = [[1, 'Novice'], [5, 'Écuyer'], [10, 'Guerrier'], [18, 'Champion'], [28, 'Héros'], [40, 'Légende']];
@@ -224,7 +235,36 @@ const UNLOCKS = [
   { id: 'week', lv: 8, name: 'Quêtes hebdomadaires', tab: 'quetes', tip: 'Elles repartent à zéro chaque lundi.' },
   { id: 'ranks', lv: 9, name: 'Rangs et hauts faits', tab: 'heros', tip: 'Chaque série fait monter le rang du muscle travaillé.' },
   { id: 'month', lv: 12, name: 'Quêtes mensuelles', tab: 'quetes', tip: 'De gros objectifs, à ton rythme.' },
+  { id: 'tree', lv: 13, name: 'Compétences et artéfacts', tab: 'heros', tip: 'Un point par niveau. Chaque bonus compte pour tes séances suivantes, jamais pour le passé.' },
 ];
+
+/* ---------- compétences et artéfacts : bonus d'XP seulement ---------- */
+// Un bonus lié au jour ne compte qu'après un jour de repos : le jeu ne pousse jamais à enchaîner
+const rested = s => s.gap >= 2, weekday = s => new Date(s.t).getDay(); // 0 dimanche
+const works = (s, ...m) => s.muscles.some(x => m.includes(x)), uses = (s, ...n) => s.exos.some(x => n.includes(x));
+const SKILLS = [
+  ['force', 'Force', [
+    ['Poitrail', '+10 % d’XP si la séance travaille pectoraux ou épaules', .1, s => works(s, 'Pectoraux', 'Épaules')],
+    ['Échine', '+10 % d’XP si la séance travaille dos ou bras', .1, s => works(s, 'Dos', 'Bras')],
+    ['Racines', '+10 % d’XP si la séance travaille les jambes', .1, s => works(s, 'Jambes')]]],
+  ['rythme', 'Régularité', [
+    ['Routine', '+10 % d’XP du lundi au vendredi, après un jour de repos', .1, s => rested(s) && weekday(s) % 6 > 0],
+    ['Week-end actif', '+10 % d’XP le samedi et le dimanche, après un jour de repos', .1, s => rested(s) && weekday(s) % 6 === 0],
+    ['Métronome', '+15 % d’XP sur ta 2e séance de la semaine', .15, s => s.nthInWeek === 2]]],
+  ['sagesse', 'Sagesse', [
+    ['Écoute du corps', '+10 % d’XP si tu notes ton ressenti', .1, s => s.ex.some(e => e.sets.some(x => x.f))],
+    ['Patience', '+10 % d’XP après 2 jours de repos ou plus', .1, s => s.gap >= 3],
+    ['Grand retour', '+20 % d’XP après une pause de 6 jours ou plus', .2, s => s.gap >= 6]]],
+].flatMap(([branch, bname, list]) => list.map(([name, text, pct, on], tier) => ({ id: branch + tier, branch, bname, tier, name, text, pct, on })));
+const ARTIFACTS = [
+  ['ceinture', 'Ceinture du golem', 'Premier boss vaincu', c => c.kills >= 1, '+10 % d’XP si la séance contient squat, presse ou goblet squat', s => uses(s, 'Squat', 'Presse à cuisses', 'Goblet squat')],
+  ['barre', 'Barre bénie', 'Premier record', c => c.records >= 1, '+10 % d’XP si la séance contient un développé', s => s.exos.some(n => n.startsWith('Développé'))],
+  ['gantelets', 'Gantelets du spectre', '3 boss vaincus', c => c.kills >= 3, '+10 % d’XP si la séance contient tractions, tirage ou rowing', s => uses(s, 'Tractions', 'Tirage vertical', 'Rowing à la poulie', 'Rowing barre')],
+  ['sablier', 'Sablier du lundi', 'Flamme de 4 semaines', c => c.maxFlame >= 4, '+15 % d’XP le lundi, après un jour de repos', s => rested(s) && weekday(s) === 1],
+  ['phenix', 'Plume de phénix', 'Revenir après une pause', c => c.backs >= 1, '+20 % d’XP après une pause de 6 jours ou plus', s => s.gap >= 6],
+  ['boussole', 'Boussole', '10 quêtes annexes', c => c.sides >= 10, '+20 % d’XP sur les quêtes annexes', null, true],
+].map(([id, name, how, got, text, on, side]) => ({ id, name, how, got, text, on, side: !!side, pct: side || id === 'phenix' ? .2 : id === 'sablier' ? .15 : .1 }));
+const ART_SLOTS = 2;
 
 const STEP = 2.5, round = kg => Math.max(0, Math.round(kg / STEP) * STEP);
 // Charge de la série suivante selon le ressenti : 1 facile, 2 bien, 3 trop dur
@@ -306,4 +346,4 @@ function resumeOld(cur) {
   return cur;
 }
 
-if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId, importable, readSave, resumeOld, UNLOCKS };
+if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId, importable, readSave, resumeOld, UNLOCKS, SKILLS, ARTIFACTS, ART_SLOTS };

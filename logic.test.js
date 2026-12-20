@@ -126,12 +126,25 @@ test('ancienne séance en cours : reprise à la première série non faite', () 
   a.equal(L.resumeOld(null), null);
 });
 
-test('déblocages : une nouveauté à la fois, tout ouvert en 8 séances de débutant', () => {
+test('déblocages : une nouveauté à la fois, tout ouvert en 10 séances de débutant', () => {
   const level = n => L.levelOf(L.chronicle(L.enrich(Array.from({ length: n }, (_, k) => {
     const p = L.PROGRAMS['ab'[k % 2]], ex = p.list.map(x => L.exoFrom(x, [], '', true)); ex.forEach(e => e.sets.forEach(s => s.ok = true));
     return { id: 'u' + k, t: at(1 + 7 * (k >> 1) + k % 2 * 2 - 28), name: p.name, ex };
   })), [], at(1 + 7 * (n - 1 >> 1) + (n - 1) % 2 * 2 - 28)).xp).level;
-  const open = n => L.UNLOCKS.filter(u => u.lv <= level(n)).length, steps = [1, 2, 3, 4, 5, 6, 7, 8].map(open);
+  const open = n => L.UNLOCKS.filter(u => u.lv <= level(n)).length, steps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(open);
   a.equal(steps[0], 1); a.equal(steps.at(-1), L.UNLOCKS.length);
   steps.forEach((v, i) => a.ok(v - (steps[i - 1] ?? 0) <= 1, steps.join()));
+});
+
+test('bonus : seulement après le choix, jour après repos, artéfact possédé, plafond', () => {
+  const r = L.enrich([S(14, 'Squat', 60, 8), S(16, 'Squat', 60, 8), S(17, 'Squat', 60, 8)]); // lun, mer, jeu
+  const xp = p => L.chronicle(r, [], at(17), p).xp, none = xp({});
+  a.equal(xp({ force2: at(15) }) - none, Math.round(r[1].xp * .1) + Math.round(r[2].xp * .1));
+  a.equal(xp({ force2: at(18) }), none);
+  a.equal(xp({ rythme0: 1 }) - none, Math.round(r[1].xp * .1)); // jeudi suit mercredi : pas de bonus du jour
+  a.equal(xp({ rythme2: 1 }) - none, Math.round(r[1].xp * .15));
+  a.equal(xp({ ceinture: 1 }), none); // aucun boss vaincu : artéfact pas encore gagné
+  const all = Object.fromEntries([...L.SKILLS, ...L.ARTIFACTS].map(x => [x.id, 1])), big = L.chronicle(r, [], at(17), all);
+  a.ok(Object.values(big.bonus).every((v, i) => v <= Math.round(r[i].xp * .5)));
+  for (const n of ['Squat', 'Presse à cuisses', 'Goblet squat', 'Tractions', 'Tirage vertical', 'Rowing à la poulie', 'Rowing barre']) a.ok(L.EXOS.find(e => e.n === n), n);
 });

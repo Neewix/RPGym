@@ -30,7 +30,7 @@ section{display:grid;gap:12px}
 .card{background:var(--card);border-radius:8px;padding:16px;display:grid;gap:12px}
 .bar{height:12px;background:var(--in);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}.done .bar i{background:var(--go)}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-main [data-a=wear][aria-pressed=true],main [data-a=title][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}.tag{font-size:0.875rem;font-weight:800}.r0{color:#e0c9bd}.r1{color:#7debc8}.r2{color:#ff9d84}.r3{color:#ffd75e}
+main [data-a=wear][aria-pressed=true],main [data-a=art][aria-pressed=true],main [data-a=title][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}.tag{font-size:0.875rem;font-weight:800}.r0{color:#e0c9bd}.r1{color:#7debc8}.r2{color:#ff9d84}.r3{color:#ffd75e}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
 a{color:var(--go)}a.btn{display:grid;place-items:center;min-height:44px;border-radius:6px;background:var(--in);color:var(--ink);font-weight:800;text-decoration:none;padding:8px 14px}
 .set{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 52px 44px;gap:8px;align-items:center}
@@ -85,7 +85,9 @@ let tab = 'seance', rich = [], sides = [], prefs = {}, adv, col = null, syncing 
 /* ---------- données ---------- */
 const compute = () => {
   ({ rich, sides, prefs } = readSave({ ...cloud, ...pending }));
-  adv = chronicle(rich, sides, Date.now());
+  // Compétences et artéfacts : moment du choix, pour ne bonifier que la suite
+  const picked = Object.fromEntries(Object.entries(prefs).filter(([k]) => /^(skill|art)-/.test(k)).map(([k, v]) => [k.replace(/^\w+-/, ''), +v || 0]));
+  adv = chronicle(rich, sides, Date.now(), picked);
 };
 const put = (id, s) => { pending[id] = s; save('pending', pending); compute(); sync(); };
 async function sync() {
@@ -265,7 +267,24 @@ function hero() {
   return `<section><h2>Équipement</h2>${newTip('hero')}<small>${adv.owned.size} / 20 objets</small>${Object.entries(SLOTS).map(([k, s]) => { const own = [0, 1, 2, 3].filter(i => adv.owned.has(k + i)); return own.length ? `<div class="card"><h3>${s.name}</h3><div class="two">${own.map(i => item(k, i)).join('')}</div></div>` : `<div class="card row" style="display:flex"><h3>${s.name}</h3><small>Vide</small></div>`; }).join('')}</section>
   ${!has('ranks') ? '' : `<section id="u-ranks"><h2>Rangs musculaires</h2>${newTip('ranks')}<ul>${adv.muscles.map(m => `<li class="card" style="grid-template-columns:44px minmax(0,1fr);align-items:center"><span class="px" style="font-size:2.75rem">${m.rank}</span><div><div class="row"><b>${m.m}</b><small>${m.next ? `${m.v} / ${m.next} séries` : `${m.v} séries`}</small></div><div class="bar"><i style="width:${m.part * 100}%"></i></div></div></li>`).join('')}</ul></section>
   <section><h2>Hauts faits</h2>${got.length ? `<small>Touche un titre pour l’afficher.</small><div class="two">${got.map(b => `<button data-a="title" data-v="${esc(b.title)}" aria-pressed="${prefs.title === b.title}" style="text-align:left"><span class="px">${b.title}</span><br><small>${b.label}</small></button>`).join('')}</div>` : ''}
-  ${todo.length ? `<details><summary>À obtenir : ${todo.length}</summary><div class="two">${todo.map(b => `<div class="card" style="gap:0"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></details>` : ''}</section>`}`;
+  ${todo.length ? `<details><summary>À obtenir : ${todo.length}</summary><div class="two">${todo.map(b => `<div class="card" style="gap:0"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></details>` : ''}</section>`}${tree()}`;
+}
+const learned = id => prefs['skill-' + id] > 0, worn2 = id => prefs['art-' + id] > 0;
+const points = () => levelOf(adv.xp).level - unlock('tree').lv + 1 - SKILLS.filter(x => learned(x.id)).length;
+function tree() {
+  if (!has('tree')) return '';
+  const got = adv.artifacts.filter(x => x.got), todo = adv.artifacts.filter(x => !x.got), n = got.filter(x => worn2(x.id)).length, left = points();
+  const node = x => {
+    const prev = SKILLS.find(y => y.branch === x.branch && y.tier === x.tier - 1), txt = `<span><span class="px">${x.name}</span><br><small>${x.text}</small></span>`;
+    if (learned(x.id)) return `<div class="card" style="box-shadow:inset 0 0 0 2px var(--go)">${txt}</div>`;
+    if ((!prev || learned(prev.id)) && left > 0) return `<button data-a="learn" data-v="${x.id}" style="text-align:left">${txt}</button>`;
+    return `<div class="card" style="opacity:.75;gap:4px">${txt}${prev && !learned(prev.id) ? `<small>Après ${prev.name}</small>` : ''}</div>`;
+  };
+  return `<section id="u-tree"><h2>Artéfacts</h2>${newTip('tree')}<small>Équipés : ${n} / ${ART_SLOTS}</small>
+  ${got.length ? `<div class="two">${got.map(x => `<button data-a="art" data-v="${x.id}" aria-pressed="${worn2(x.id)}" style="text-align:left"><span class="px">${x.name}</span><br><small>${x.text}${worn2(x.id) ? ', équipé' : ''}</small></button>`).join('')}</div>` : '<small>Aucun pour l’instant.</small>'}
+  ${todo.length ? `<details><summary>À obtenir : ${todo.length}</summary><div class="two">${todo.map(x => `<div class="card" style="gap:0"><span class="px">${x.name}</span><small>${x.how}</small></div>`).join('')}</div></details>` : ''}</section>
+  <section><div class="row"><h2>Compétences</h2>${SKILLS.some(x => learned(x.id)) ? '<button class="flat" data-a="unlearn">Réinitialiser</button>' : ''}</div><small>Points : ${left}</small>
+  ${[...new Set(SKILLS.map(x => x.bname))].map(b => `<div class="card"><h3>${b}</h3>${SKILLS.filter(x => x.bname === b).map(node).join('')}</div>`).join('')}</section>`;
 }
 const backup = () => `<section><h2>Sauvegarde</h2><small>Garde une copie ou change d’appareil.</small><div class="row" style="justify-content:start"><button data-a="export">Copier</button><button data-a="import">Restaurer</button></div></section>`;
 // Repos conseillé : on ne montre aucun objectif du jour qui pousserait à s'entraîner
@@ -276,13 +295,13 @@ function dayQuests() {
   return `<section>${title}<div class="card"><h3>Jour de repos</h3><p>Récupérer fait partie de l’entraînement.</p></div></section>`;
 }
 const quests = () => { const block = k => has(k) ? `<section id="u-${k}"><h2>${QUESTS[k].name}</h2>${newTip(k)}${questList(k)}</section>` : ''; return newTip('day') + dayQuests() + sideCards() + block('week') + block('month') + RULES; };
-const journal = () => `<section><h2>Journal</h2>${tip('log', 'Ouvre une séance pour la corriger. « Refaire » la relance.', rich.length > 0 && rich.length < 4)}${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp} XP</span></div>
+const journal = () => `<section><h2>Journal</h2>${tip('log', 'Ouvre une séance pour la corriger. « Refaire » la relance.', rich.length > 0 && rich.length < 4)}${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp + (adv.bonus[s.id] || 0)} XP</span></div>
   <small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })}, ${s.nSets} série${s.nSets > 1 ? 's' : ''}${s.volume ? `, ${fmt(s.volume)} kg` : ''}</small>
   ${s.records.length ? `<b style="color:var(--go)">Record : ${s.records.map(esc).join(', ')}</b>` : ''}
   ${!has('hero') ? '' : adv.loot.filter(l => l.from === s.id).map(l => `<span class="tag r${l.rarity}">${l.name}, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</span>`).join('')}
   <details><summary>Détails</summary><div>${s.restXp || s.backXp ? `<small>${[s.restXp && `${s.restXp} XP de repos`, s.backXp && `${s.backXp} XP de retour`].filter(Boolean).join(', ')}</small>` : ''}<ul>${s.ex.map(e => `<li><b>${esc(e.n)}</b><br><small>${e.sets.filter(x => x.ok).map(x => x.kg ? `${fmt(x.r)} × ${fmt(x.kg)} kg` : `${fmt(x.r)} reps`).join(', ')}</small></li>`).join('')}</ul>
   <div class="row"><button data-a="edit" data-v="${esc(s.id)}">Modifier</button><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></div></details>
-  <button data-a="again" data-v="${esc(s.id)}">Refaire</button></li>`).join('')}</ul>` : '<div class="card"><h3>Page blanche</h3><p>Ta première séance s’écrira ici.</p><button class="go" data-a="tab" data-v="seance">Voir la séance du jour</button></div>'}</section>${sides.length ? `<section><h2>Quêtes annexes faites</h2><ul>${[...sides].sort((a, b) => b.t - a.t).map(s => `<li class="card"><b>${esc(s.label)}</b><div class="row"><small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, +${SIDE_XP[s.type]} XP</small><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></li>`).join('')}</ul></section>` : ''}` + backup();
+  <button data-a="again" data-v="${esc(s.id)}">Refaire</button></li>`).join('')}</ul>` : '<div class="card"><h3>Page blanche</h3><p>Ta première séance s’écrira ici.</p><button class="go" data-a="tab" data-v="seance">Voir la séance du jour</button></div>'}</section>${sides.length ? `<section><h2>Quêtes annexes faites</h2><ul>${[...sides].sort((a, b) => b.t - a.t).map(s => `<li class="card"><b>${esc(s.label)}</b><div class="row"><small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, +${SIDE_XP[s.type] + (adv.bonus[s.id] || 0)} XP</small><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></li>`).join('')}</ul></section>` : ''}` + backup();
 
 function render() {
   compute();
@@ -421,7 +440,7 @@ function finish() {
   const after = adv.xp, loot = adv.loot.filter(l => l.from === id), crit = adv.boss.dead && !b0.dead, l1 = levelOf(after), me = rich.find(x => x.id === id), got = done().filter(x => !q0.includes(x));
   open(`<h2>${l1.level > l0.level ? `Niveau ${l1.level} atteint !` : 'Séance terminée'}</h2><p class="px" style="font-size:4rem;color:var(--go)">+${fmt(after - before)} XP</p>
   <p>${me.nSets} série${me.nSets > 1 ? 's' : ''}, ${me.nReps} répétitions${me.volume ? `, ${fmt(me.volume)} kg` : ''}</p>
-  ${me.backXp ? `<p>Content de te revoir : +${me.backXp} XP</p>` : ''}${me.restXp ? `<p>Bonus de repos : +${me.restXp} XP</p>` : ''}
+  ${me.backXp ? `<p>Content de te revoir : +${me.backXp} XP</p>` : ''}${me.restXp ? `<p>Bonus de repos : +${me.restXp} XP</p>` : ''}${adv.bonus[id] ? `<p>Compétences et artéfacts : +${adv.bonus[id]} XP</p>` : ''}
   ${b0.dead || !has('boss') ? '' : `<div><h3>${crit ? `${adv.boss.name} est vaincu !` : `${adv.boss.name} : −${b0.left - adv.boss.left} PV`}</h3><div class="bar"><i style="width:${adv.boss.left / adv.boss.hp * 100}%"></i></div></div>`}
   ${!has('hero') ? '' : `<div><h3>Butin</h3>${loot.map(l => `<p class="r${l.rarity}"><b>${l.name}</b>, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</p>`).join('')}</div>`}
   ${me.records.length ? `<div><h3>Records battus</h3><p>${me.records.map(esc).join(', ')}</p></div>` : ''}${got.length ? `<div><h3>Quêtes accomplies</h3><p>${got.join('<br>')}</p></div>` : ''}${news(r0)}<button class="go big" data-a="close">Continuer</button>`);
@@ -432,6 +451,13 @@ const ACT = {
   tab: d => {
     if (d.lock) { const u = unlock(d.lock); return open(`<h2>${u.name}</h2><p>S’ouvre au niveau ${u.lv}. Tu es au niveau ${levelOf(adv.xp).level}.</p><button data-a="close">Compris</button>`); }
     dlg.close(); tab = d.v; render(); scrollTo(0, 0); if (d.s) $('#u-' + d.s)?.scrollIntoView();
+  },
+  learn: d => { const x = SKILLS.find(y => y.id === d.v); ask(`Apprendre ${x.name} ?`, `${x.text}. Compte pour tes prochaines séances.`, 'Apprendre', () => { put('pref-skill-' + x.id, { v: Date.now() }); render(); }, 'Annuler', 'go'); },
+  unlearn: () => ask('Réinitialiser les compétences ?', 'Tes points reviennent. L’XP déjà gagnée reste.', 'Réinitialiser', () => { SKILLS.filter(x => learned(x.id)).forEach(x => put('pref-skill-' + x.id, { v: 0 })); render(); }),
+  art: d => {
+    if (worn2(d.v)) { put('pref-art-' + d.v, { v: 0 }); return render(); }
+    if (adv.artifacts.filter(x => x.got && worn2(x.id)).length >= ART_SLOTS) return open(`<h2>Emplacements pleins</h2><p>Retire d’abord un artéfact.</p><button data-a="close">Compris</button>`);
+    put('pref-art-' + d.v, { v: Date.now() }); render();
   },
   tip: d => { put('pref-tip-' + d.v, { v: 1 }); render(); },
   export: async () => {
