@@ -9,3 +9,5 @@ Les données restent dans le navigateur de l'appareil. Onglet Journal, section S
 - `sw.js`, `manifest.webmanifest` : installation et hors ligne
 
 Tests : `node --test`
+
+Icônes : [Lucide](https://lucide.dev), licence ISC (mention dans `index.html`).

@@ -34,18 +34,18 @@ main [data-a=wear][aria-pressed=true],main [data-a=art][aria-pressed=true],main 
 a{color:var(--go)}a.btn{display:grid;place-items:center;min-height:44px;border-radius:6px;background:var(--in);color:var(--ink);font-weight:800;text-decoration:none;padding:8px 14px}
 .set{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 52px 44px;gap:8px;align-items:center}
 .set input{text-align:center;font-weight:800}
-.set .ok{padding:0;font-size:1.25rem}.set .ok[aria-pressed=true]{background:var(--go);color:var(--dark)}
+.set .ok{padding:0}.set .ok[aria-pressed=true]{background:var(--go);color:var(--dark)}
 .x{padding:0;width:44px;flex:none;background:none;color:var(--dim);font-size:1.125rem}
 .head{font-size:0.875rem;color:var(--dim);text-align:center}
 #dock{position:fixed;inset:auto 0 0;z-index:5;background:#1d0c18;padding-bottom:env(safe-area-inset-bottom,0px)}
 #dock>*{max-width:760px;margin:auto;padding:8px 16px}
 .timer{display:grid;gap:14px;justify-items:center}.tbar{width:100%;height:14px;background:var(--in);border-radius:3px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--go)}
-#clock{font-size:7rem;line-height:.9}.tkeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}.tkeys button{min-height:56px;padding:4px}.tkeys svg{width:24px;height:24px;display:block;margin:auto;fill:currentColor}#tg{background:var(--ink);color:var(--dark)}
+#clock{font-size:7rem;line-height:.9}.tkeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}.tkeys button{min-height:56px;padding:4px}.tkeys .i{display:block;margin:auto}#tg{background:var(--ink);color:var(--dark)}
 .steps{display:flex;gap:4px}.steps i{flex:1;height:8px;border-radius:2px;background:var(--in)}.steps .ok{background:var(--go)}.steps .on{background:var(--ink)}
 .dial{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;align-items:center}.dial button{min-height:64px;font-size:1.75rem;padding:0}.dial input{min-height:64px;text-align:center;font-size:2.25rem;font-weight:800}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three button{min-height:56px;padding:4px}.three [aria-pressed=true]{background:var(--ink);color:var(--dark)}
-summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}summary::after{content:'+';margin-left:auto;font-size:1.5rem}details[open]>summary::after{content:'−'}details>div{display:grid;gap:12px;padding-bottom:8px}
-::placeholder{color:var(--dim);opacity:1}h2:focus{outline:none}body.live{padding-bottom:24px}.live main{padding-top:16px;max-width:560px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}summary::after{content:'';margin-left:auto;flex:none;width:1.5rem;height:1.5rem;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}details[open]>summary::after{transform:rotate(180deg)}details>div{display:grid;gap:12px;padding-bottom:8px}
+::placeholder{color:var(--dim);opacity:1}h2:focus{outline:none}.i{width:1.5rem;height:1.5rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.3em}b .i,small .i{width:1.1em;height:1.1em;vertical-align:-.15em}nav .i{width:.9em;height:.9em;vertical-align:-.1em}body.live{padding-bottom:24px}.live main{padding-top:16px;max-width:560px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{padding-inline:2px;font-size:min(1rem,4.4vw);background:none;color:var(--dim)}nav small{display:block;line-height:1;color:inherit}nav [aria-current=page]{background:var(--in);color:var(--ink)}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:20px}
@@ -69,7 +69,27 @@ dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}.top{posi
 {
 const $ = q => document.querySelector(q), main = $('main'), dlg = $('#dlg'), box = $('#dlg>div');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-const X = (a, label, v = '') => `<button class="x" data-a="${a}" data-v="${v}" aria-label="${label}">✕</button>`;
+/* Icônes Lucide (https://lucide.dev), recopiées pour rester hors ligne.
+   ISC License. Copyright (c) 2026 Lucide Icons and Contributors.
+   Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted,
+   provided that the above copyright notice and this permission notice appear in all copies.
+   THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+   WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+   CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+   NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. */
+const LUCIDE = {
+  play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+  pause: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
+  'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+};
+const I = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${LUCIDE[name]}</svg>`;
+const X = (a, label, v = '') => `<button class="x" data-a="${a}" data-v="${v}" aria-label="${label}">${I('x')}</button>`;
 const fmt = n => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 let storageOk = true;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('rpgym.' + k)) ?? d; } catch { return d; } };
@@ -147,7 +167,7 @@ const newTip = id => tip(id, unlock(id).tip, reached() <= unlock(id).lv + 3);
 const news = from => UNLOCKS.filter(u => u.lv > from && u.lv <= reached()).map(u => `<div><h3>Débloqué : ${u.name}</h3><button data-a="tab" data-v="${u.tab}" data-s="${u.id}" style="margin-top:8px">Découvrir</button></div>`).join('');
 
 /* ---------- vues ---------- */
-const questList = (type, keep = () => true) => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).filter(keep).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? '✓ ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
+const questList = (type, keep = () => true) => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).filter(keep).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? I('check') + ' ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
 
 const isEasy = () => prefs.level === 'new';
 const WORDS = '<details><summary>Les mots de la salle</summary><div><p><b>Répétition :</b> un mouvement complet.</p><p><b>Série :</b> des répétitions sans pause.</p><p><b>Repos :</b> la pause entre deux séries.</p><p><b>Charge :</b> le poids utilisé.</p></div></details>';
@@ -182,7 +202,7 @@ function home() {
 /* ---------- séance guidée : une étape à l'écran à la fois ---------- */
 const info = n => EXOS.find(e => e.n === n) || {};
 const kgText = (e, s) => s.kg ? `${fmt(s.kg)} kg` : info(e.n).bw ? 'poids du corps' : 'charge à choisir';
-const timerBox = () => `<div class="timer"><span id="clock" class="px" role="timer"></span><div class="tbar"><i></i></div><div class="tkeys"><button id="tm" data-a="less" aria-label="Retirer 5 secondes">−5</button><button id="tg" data-a="toggle"></button><button id="tp" data-a="more" aria-label="Ajouter 5 secondes">+5</button><button id="tr" data-a="reset" aria-label="Remettre à zéro"><svg viewBox="0 0 24 24"><path d="M12 5V1L6.500 6.500 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></svg></button></div></div>`;
+const timerBox = () => `<div class="timer"><span id="clock" class="px" role="timer"></span><div class="tbar"><i></i></div><div class="tkeys"><button id="tm" data-a="less" aria-label="Retirer 5 secondes">−5</button><button id="tg" data-a="toggle"></button><button id="tp" data-a="more" aria-label="Ajouter 5 secondes">+5</button><button id="tr" data-a="reset" aria-label="Remettre à zéro">${I('rotate-ccw')}</button></div></div>`;
 function progress() {
   const all = cur.ex.filter(e => !e.skip || e.sets.some(s => s.ok)), [i] = cur.at || [];
   const done = cur.ex.flatMap(e => e.sets).filter(s => s.ok).length, total = all.flatMap(e => e.skip ? e.sets.filter(s => s.ok) : e.sets).length;
@@ -203,9 +223,9 @@ function guided() {
   <section class="card" style="gap:4px"><small>Ensuite</small><h3>${esc(e.n)}</h3><p id="next">${nextText()}</p></section>
   ${cur.last ? '<button class="flat" data-a="undo">Corriger la dernière série</button>' : ''}`;
   return `<section>${progress()}<h2 tabindex="-1">${esc(e.n)}</h2><p class="px">Série ${j + 1} sur ${e.sets.length}</p>${tip('set', 'Fais ta série, ajuste les chiffres, puis valide.', rich.length < 2)}${d.cue ? `<details ${isEasy() && !j ? 'open' : ''}><summary>Comment faire</summary><div><p>${d.cue}</p></div></details>` : ''}</section>
-  <section><label for="skg"><b>${d.bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'}</b></label><div class="dial"><button data-a="step" data-f="kg" data-d="-2.5" aria-label="Retirer 2,5 kg">−</button><input id="skg" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0"><button data-a="step" data-f="kg" data-d="2.5" aria-label="Ajouter 2,5 kg">+</button></div>
+  <section><label for="skg"><b>${d.bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'}</b></label><div class="dial"><button data-a="step" data-f="kg" data-d="-2.5" aria-label="Retirer 2,5 kg">${I('minus')}</button><input id="skg" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0"><button data-a="step" data-f="kg" data-d="2.5" aria-label="Ajouter 2,5 kg">${I('plus')}</button></div>
   ${s.kg || d.bw ? (e.hint ? `<small>${esc(e.hint)}</small>` : '') : '<p>Commence léger : garde 2 ou 3 répétitions en réserve.</p>'}
-  <label for="sr"><b>Répétitions</b></label><div class="dial"><button data-a="step" data-f="r" data-d="-1" aria-label="Retirer une répétition">−</button><input id="sr" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}"><button data-a="step" data-f="r" data-d="1" aria-label="Ajouter une répétition">+</button></div></section>
+  <label for="sr"><b>Répétitions</b></label><div class="dial"><button data-a="step" data-f="r" data-d="-1" aria-label="Retirer une répétition">${I('minus')}</button><input id="sr" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}"><button data-a="step" data-f="r" data-d="1" aria-label="Ajouter une répétition">${I('plus')}</button></div></section>
   <section><button class="go big" data-a="done" style="min-height:64px">Série terminée</button><div class="row" style="flex-wrap:nowrap"><button data-a="swap" style="flex:1">Remplacer</button><button data-a="skip" style="flex:1">Passer</button></div></section>`;
 }
 const nextText = () => { const [i, j] = cur.at, e = cur.ex[i], s = e.sets[j]; return `Série ${j + 1} sur ${e.sets.length} : ${s.r} répétitions, ${kgText(e, s)}`; };
@@ -215,17 +235,17 @@ function workout() {
   ${cur.ex.map((e, i) => `<section class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(e.n)}</h3><button class="flat" data-a="delex" data-i="${i}" aria-label="Retirer ${esc(e.n)}">Retirer</button></div>
   <div class="row" style="flex-wrap:nowrap"><small>${esc(e.m)}${e.hint ? '. ' + esc(e.hint) : ''}</small><select id="rest${i}" data-i="${i}" aria-label="Repos pour ${esc(e.n)}" style="width:130px;flex:none">${[...new Set([30, 45, 60, 75, 90, 120, 150, 180, 240, 300, e.rest])].sort((a, b) => a - b).map(s => `<option value="${s}" ${s === e.rest ? 'selected' : ''}>Repos ${mmss(s)}</option>`).join('')}</select></div>
   <div class="set head"><span></span><span>kg</span><span>Reps</span><span>Fait</span><span></span></div>
-  ${e.sets.map((s, j) => `<div class="set"><b>${j + 1}</b><input id="k${i}-${j}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0" aria-label="Charge série ${j + 1}"><input id="r${i}-${j}" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}" aria-label="Répétitions série ${j + 1}"><button class="ok" data-a="ok" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="Série ${j + 1} faite">✓</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">✕</button></div>`).join('')}
+  ${e.sets.map((s, j) => `<div class="set"><b>${j + 1}</b><input id="k${i}-${j}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0" aria-label="Charge série ${j + 1}"><input id="r${i}-${j}" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}" aria-label="Répétitions série ${j + 1}"><button class="ok" data-a="ok" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="Série ${j + 1} faite">${I('check')}</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">${I('trash')}</button></div>`).join('')}
   <div class="row"><button data-a="addset" data-i="${i}">Ajouter une série</button>${!cur.edit && e.sets.some(s => !s.ok) ? `<button data-a="jump" data-i="${i}">Faire maintenant</button>` : ''}</div></section>`).join('')}
   <section><button data-a="pick">Ajouter un exercice</button><button class="go big" data-a="finish">${cur.edit ? 'Enregistrer' : 'Terminer la séance'}</button></section>`;
 }
 function sideCards() {
   const now = Date.now(), did = t => sides.some(s => s.id === sideId(t, now));
-  const simple = (t, where) => `<div class="card ${did(t) ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><h3>${where}</h3><span class="px" style="white-space:nowrap">+${SIDE_XP[t]} XP</span></div><p>${sideOffer(t, now)}</p>${did(t) ? '<b>✓ Fait aujourd’hui</b>' : `<button data-a="side" data-v="${t}">C’est fait</button>`}</div>`;
+  const simple = (t, where) => `<div class="card ${did(t) ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><h3>${where}</h3><span class="px" style="white-space:nowrap">+${SIDE_XP[t]} XP</span></div><p>${sideOffer(t, now)}</p>${did(t) ? `<b>${I('check')} Fait aujourd’hui</b>` : `<button data-a="side" data-v="${t}">C’est fait</button>`}</div>`;
   let g;
   if (walk) g = walk.lat == null ? `<p>${walk.why} Marche ${walk.min} min à la place.</p><p id="gdist" class="px" style="font-size:2rem"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=parc" target="_blank" rel="noopener">Trouver un parc dans Maps</a><button class="go" id="gok" data-a="arrive" disabled>Terminer la marche</button>`
     : `<p id="gdist" class="px" style="font-size:2rem" role="status">Localisation…</p><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${walk.lat.toFixed(5)},${walk.lon.toFixed(5)}&travelmode=walking" target="_blank" rel="noopener">Itinéraire dans Maps</a><small>Lieu privé ou dangereux ? Change de point. Maps envoie ce point à Google.</small><button data-a="newpoint">Changer de point</button>`;
-  else g = did('gps') ? '<b>✓ Fait aujourd’hui</b>' : `<p>Rejoins à pied un point tiré au hasard.</p><div class="row">${[500, 1000, 2000].map(d => `<button data-a="walk" data-v="${d}" style="flex:1">${d < 1000 ? d + ' m' : d / 1000 + ' km'}</button>`).join('')}</div><small>Ta position reste sur ton téléphone.</small>`;
+  else g = did('gps') ? `<b>${I('check')} Fait aujourd’hui</b>` : `<p>Rejoins à pied un point tiré au hasard.</p><div class="row">${[500, 1000, 2000].map(d => `<button data-a="walk" data-v="${d}" style="flex:1">${d < 1000 ? d + ' m' : d / 1000 + ' km'}</button>`).join('')}</div><small>Ta position reste sur ton téléphone.</small>`;
   return `<section id="u-side"><h2>Quêtes annexes</h2><small>Pour les jours sans salle.</small><div class="card"><div class="row" style="flex-wrap:nowrap"><h3 style="flex:1">Point mystère</h3><span class="px" style="white-space:nowrap">+${SIDE_XP.gps} XP</span>${walk ? X('unwalk', 'Abandonner la marche') : ''}</div>${g}</div><div class="two">${simple('home', 'À la maison')}${simple('out', 'Dehors')}</div></section>`;
 }
 function hero() {
@@ -245,7 +265,7 @@ function tree() {
     const prev = SKILLS.find(y => y.branch === x.branch && y.tier === x.tier - 1), txt = `<span><span class="px">${x.name}</span><br><small>${x.text}</small></span>`;
     if (learned(x.id)) return `<div class="card" style="box-shadow:inset 0 0 0 2px var(--go)">${txt}</div>`;
     if ((!prev || learned(prev.id)) && left > 0) return `<button data-a="learn" data-v="${x.id}" style="text-align:left">${txt}</button>`;
-    return `<div class="card" style="opacity:.75;gap:4px">${txt}${prev && !learned(prev.id) ? `<small>Après ${prev.name}</small>` : ''}</div>`;
+    return `<div class="card" style="opacity:.75;gap:4px">${txt}${prev && !learned(prev.id) ? `<small>${I('lock')} Après ${prev.name}</small>` : ''}</div>`;
   };
   return `<section id="u-tree"><h2>Artéfacts</h2>${newTip('tree')}<small>Équipés : ${n} / ${ART_SLOTS}</small>
   ${got.length ? `<div class="two">${got.map(x => `<button data-a="art" data-v="${x.id}" aria-pressed="${worn2(x.id)}" style="text-align:left"><span class="px">${x.name}</span><br><small>${x.text}${worn2(x.id) ? ', équipé' : ''}</small></button>`).join('')}</div>` : '<small>Aucun pour l’instant.</small>'}
@@ -282,7 +302,7 @@ function render() {
     b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     const id = lockOf(b.dataset.v), shut = id && !has(id);
     b.dataset.lock = shut ? id : ''; b.querySelector('small')?.remove();
-    if (shut) b.insertAdjacentHTML('beforeend', `<small>Niv. ${unlock(id).lv}</small>`);
+    if (shut) b.insertAdjacentHTML('beforeend', `<small>${I('lock')} Niv. ${unlock(id).lv}</small>`);
   });
   $('#scene').hidden = !(tab === 'heros' || (tab === 'seance' && !cur));
   walkTick();
@@ -311,7 +331,6 @@ const ask = (title, text, yes, fn, no = 'Annuler', look = 'hot', more = '') => {
 
 /* ---------- chronomètre (basé sur l'heure de fin : juste même après une mise en veille) ---------- */
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const ICON = { play: '<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>' };
 let audio, rang = !timer.end || Date.now() > timer.end, shown = '';
 const remain = () => timer.end ? Math.max(0, Math.ceil((timer.end - Date.now()) / 1000)) : timer.left;
 function setTimer(t) { timer = { ...timer, ...t }; save('timer', timer); tick(); }
@@ -336,7 +355,7 @@ function tick() {
   if (!$('#clock')) return;
   $('#clock').textContent = mmss(left);
   $('.tbar i').style.width = Math.min(100, left / timer.len * 100) + '%';
-  if (shown !== icon) { shown = icon; $('#tg').innerHTML = ICON[icon]; $('#tg').setAttribute('aria-label', going ? 'Pause' : 'Lancer le chronomètre'); }
+  if (shown !== icon) { shown = icon; $('#tg').innerHTML = I(icon); $('#tg').setAttribute('aria-label', going ? 'Pause' : 'Lancer le chronomètre'); }
 }
 setInterval(tick, 250);
 
