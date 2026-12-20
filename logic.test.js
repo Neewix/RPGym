@@ -1,0 +1,76 @@
+const test = require('node:test'), a = require('node:assert');
+const L = require('./logic.js');
+const at = (d, h = 18) => new Date(2026, 11, d, h).getTime(); // décembre 2026, le 14 est un lundi
+const S = (d, n, kg, r, k = 3) => ({ id: 's' + d + n, t: at(d), name: 'x', ex: [{ n, m: L.EXOS.find(e => e.n === n).m, sets: Array.from({ length: k }, () => ({ kg, r, ok: true })) }] });
+
+test('programmes : chaque exercice existe', () => {
+  for (const p of Object.values(L.PROGRAMS)) for (const n of p.list) a.ok(L.EXOS.find(e => e.n === n), n);
+});
+test('semaine du lundi au dimanche', () => {
+  a.equal(L.weekNum(at(14, 0)), L.weekNum(at(20, 23)));
+  a.notEqual(L.weekNum(at(20)), L.weekNum(at(21)));
+});
+test('records : jamais au premier passage, puis seulement si mieux', () => {
+  const r = L.enrich([S(16, 'Squat', 60, 8), S(14, 'Squat', 60, 8), S(18, 'Squat', 62.5, 8)]);
+  a.deepEqual(r.map(s => s.records.length), [0, 0, 1]);
+});
+test('XP : séries plafonnées, séries non validées ignorées, quêtes comptées', () => {
+  const s = S(14, 'Squat', 60, 8, 40); a.equal(L.enrich([s])[0].xp, 300);
+  const v = S(14, 'Squat', 60, 8); v.ex[0].sets.forEach(x => x.ok = false); a.equal(L.enrich([v]).length, 0);
+  const r = L.enrich([S(14, 'Squat', 60, 8), S(15, 'Squat', 60, 8), S(16, 'Squat', 60, 8)]);
+  // séances + quêtes du jour + quête hebdo + flamme + haut fait, et 25 par doublon
+  const c = L.chronicle(r, [], at(16));
+  a.equal(c.xp, 3 * 80 + 3 * 40 + 150 + 20 + 50 + 25 * c.loot.filter(l => l.dup).length);
+});
+test('niveaux', () => {
+  a.equal(L.levelOf(199).level, 1); a.equal(L.levelOf(200).level, 2); a.equal(L.levelOf(459).level, 2); a.equal(L.levelOf(460).level, 3);
+});
+test('progression', () => {
+  a.deepEqual(L.suggest('Squat', L.enrich([S(14, 'Squat', 60, 10)]), 6, 10), { kg: 62.5, r: 6, n: 3, up: true });
+  a.deepEqual(L.suggest('Squat', L.enrich([S(14, 'Squat', 60, 8)]), 6, 10), { kg: 60, r: 9, n: 3 });
+});
+test('recommandation', () => {
+  a.equal(L.recommend([], at(14)).key, 'full');
+  const r = L.enrich([S(14, 'Développé couché', 50, 8)]);
+  a.equal(L.recommend(r, at(14)).rest, true);
+  a.deepEqual([L.recommend(r, at(15)).key, L.recommend(r, at(15)).rest], ['pull', false]);
+  const r3 = L.enrich([S(14, 'Développé couché', 50, 8), S(15, 'Tractions', 0, 8), S(16, 'Squat', 60, 8)]);
+  a.equal(L.recommend(r3, at(17)).rest, true);
+  a.deepEqual([L.recommend(r3, at(18)).key, L.recommend(r3, at(18)).rest], ['push', false]);
+});
+
+const week = (d, n = 2) => Array.from({ length: n }, (_, i) => S(d + i, 'Squat', 60, 8));
+test('repos et retour : toujours un bonus', () => {
+  const r = L.enrich([S(1, 'Squat', 60, 8), S(2, 'Squat', 60, 8), S(4, 'Squat', 60, 8), S(14, 'Squat', 60, 8)]);
+  a.deepEqual(r.map(s => [s.restXp, s.backXp]), [[0, 0], [0, 0], [20, 0], [40, 100]]);
+});
+test('boss : vaincu une seule fois, butin épique ou mieux', () => {
+  const r = L.enrich([S(14, 'Squat', 60, 8, 20), S(15, 'Squat', 60, 8, 20), S(16, 'Squat', 60, 8, 20)]), c = L.chronicle(r, [], at(16));
+  a.equal(c.kills, 1); a.ok(c.boss.dead); a.equal(c.loot.length, 4);
+  a.ok(c.loot.find(l => l.from === r[1].id && l.rarity >= 2));
+  a.equal(L.chronicle(r, [], at(21)).boss.dead, false);
+});
+test('flamme : semaine en cours neutre, semaine ratée divise par deux', () => {
+  const r = L.enrich([...week(1), ...week(7)]);
+  a.equal(L.chronicle(r, [], at(8)).flame, 2);
+  a.equal(L.chronicle(r, [], at(16)).flame, 2);
+  a.equal(L.chronicle(r, [], at(21)).flame, 1);
+});
+test('flamme : le bouclier gagné en 4 semaines absorbe une semaine ratée', () => {
+  const r = L.enrich([...week(-6), ...week(1), ...week(7), ...week(14)]);
+  const c = L.chronicle(r, [], at(16)); a.deepEqual([c.flame, c.shields], [4, 1]);
+  const d = L.chronicle(r, [], at(28)); a.deepEqual([d.flame, d.shields], [4, 0]);
+});
+test('butin reproductible, raretés conformes', () => {
+  a.deepEqual(L.drop('x', [.6, .28, .1, .02]), L.drop('x', [.6, .28, .1, .02]));
+  const n = [0, 0, 0, 0]; for (let i = 0; i < 2e4; i++) n[L.drop('id' + i, [.6, .28, .1, .02]).rarity]++;
+  a.ok(Math.abs(n[0] / 2e4 - .6) < .02 && Math.abs(n[3] / 2e4 - .02) < .006, n.join());
+});
+test('GPS : distance et cap', () => {
+  const o = { lat: 48.85, lon: 2.35 };
+  for (const [g, h] of [[0, 'nord'], [90, 'est'], [225, 'sud-ouest']]) {
+    const p = L.pointAt(o, 1000, g * Math.PI / 180);
+    a.ok(Math.abs(L.distance(o, p) - 1000) < 1); a.equal(L.heading(o, p), h);
+  }
+});
+test('aventure vide', () => { const c = L.chronicle([], [], at(14)); a.equal(c.xp, 0); a.equal(c.boss.dead, false); });

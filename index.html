@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>RPGym</title>
+<meta name="claude:search" content="Carnet de musculation en salle, en français, façon jeu de rôle 16 bits. On lance une séance recommandée, on note séries, charges et répétitions, un chronomètre gère le repos. Chaque séance donne de l'XP et du butin, blesse le boss de la semaine et avance des quêtes. Quêtes annexes à la maison ou dehors, équipement du héros, rangs musculaires, hauts faits. Pixel art au coucher du soleil. Gym RPG, workout tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#3f1e31">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1322;--card:#3f1e31;--in:#56293f;--ink:#fff1e2;--dim:#e0b9b4;--hot:#ff7d5c;--go:#7debc8;--dark:#2a1322}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.px{font-family:'Jersey 10','Trebuchet MS',sans-serif;line-height:1;margin:0;font-weight:400}
+h1{font-size:44px}h2{font-size:34px}h3{font-size:26px}.px{font-size:24px}p{margin:0}
+small{font-size:14px;color:var(--dim)}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:6px;background:var(--in);padding:8px 14px}
+button{cursor:pointer;font-weight:800}
+button:disabled{opacity:.5;cursor:default}
+input,select{font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.go{background:var(--go);color:var(--dark)}.hot{background:var(--hot);color:var(--dark)}.flat{background:none;color:var(--dim);padding-inline:8px}
+.go.big{width:100%;min-height:54px;font-size:18px}
+header{position:relative;overflow:hidden;background:#ff9a6b}
+header svg{display:block;width:100%;height:clamp(220px,40vw,340px)}
+#hud{background:var(--card)}
+#hud>div,main{max-width:760px;margin:auto}#hud>div{padding:14px 16px 18px}
+main{padding:24px 16px;display:grid;gap:28px}
+section{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.card{background:var(--card);border-radius:8px;padding:16px;display:grid;gap:12px}
+.bar{height:12px;background:var(--in);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}.done .bar i{background:var(--go)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+main [data-a=wear][aria-pressed=true],main [data-a=title][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}.tag{font-size:14px;font-weight:800}.r0{color:#e0c9bd}.r1{color:#7debc8}.r2{color:#ff9d84}.r3{color:#ffd75e}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+a{color:var(--go)}a.btn{display:grid;place-items:center;min-height:44px;border-radius:6px;background:var(--in);color:var(--ink);font-weight:800;text-decoration:none;padding:8px 14px}
+.set{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 52px 36px;gap:8px;align-items:center}
+.set input{text-align:center;font-weight:800}
+.set .ok{padding:0;font-size:20px}.set .ok[aria-pressed=true]{background:var(--go)}
+.set .x{padding:0;background:none;color:var(--dim)}
+.head{font-size:14px;color:var(--dim);text-align:center}
+#dock{position:fixed;inset:auto 0 0;z-index:5;background:#1d0c18;padding-bottom:env(safe-area-inset-bottom,0px)}
+#dock>*{max-width:760px;margin:auto;padding:8px 16px}
+#timer{display:flex;gap:6px;align-items:center}#timer button{padding:0;width:46px;flex:none}#timer svg{width:22px;height:22px;display:block;margin:auto;fill:currentColor}#tg{background:var(--go);color:var(--dark);width:60px!important}
+#clock{font-size:40px;flex:1}#clock.msg{font-size:26px}#dock>#tbar{max-width:none;padding:0;height:5px;background:var(--in)}#tbar i{display:block;height:100%;background:var(--go)}
+#dock.end{background:var(--go);color:var(--dark)}#dock.end button{color:var(--ink);background:var(--dark)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{padding-inline:2px;background:none;color:var(--dim)}nav [aria-current=page]{background:var(--in);color:var(--ink)}
+dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:20px}
+dialog::backdrop{background:#12060ecc}dialog>div{display:grid;gap:14px}
+#list button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px}
+#note{color:var(--ink);background:#8e2f3c;padding:10px 16px;text-align:center}
+#hero,#boss{animation:lift 1.6s steps(2) infinite}@keyframes lift{50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){#hero,#boss{animation:none}}
+</style></head><body>
+<header id="scene"></header>
+<div id="hud"><div></div></div>
+<p id="note" role="status" hidden></p>
+<main></main>
+<div id="dock">
+  <div id="tbar"><i></i></div>
+  <div id="timer"><span id="clock" class="px" role="timer">1:30</span><button id="tm" data-a="less" aria-label="Retirer 5 secondes">−5</button><button id="tg" data-a="toggle" aria-label="Lancer"></button><button id="tp" data-a="more" aria-label="Ajouter 5 secondes">+5</button><button id="tr" data-a="reset" aria-label="Remettre à zéro"><svg viewBox="0 0 24 24"><path d="M12 5V1L6.500 6.500 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></svg></button></div>
+  <nav aria-label="Navigation"><button data-a="tab" data-v="seance">Séance</button><button data-a="tab" data-v="quetes">Quêtes</button><button data-a="tab" data-v="heros">Héros</button><button data-a="tab" data-v="journal">Journal</button></nav>
+</div>
+<dialog id="dlg" aria-live="polite"><div></div></dialog>
+<script src="logic.js"></script>
+<script>
+{
+const $ = q => document.querySelector(q), main = $('main'), dlg = $('#dlg'), box = $('#dlg>div');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const fmt = n => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+let storageOk = true;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('rpgym.' + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('rpgym.' + k, JSON.stringify(v)); } catch { storageOk = false; } };
+
+let cloud = load('cloud', {});     // dernière copie connue de la base
+let pending = load('pending', {}); // id -> séance à envoyer, ou null si à supprimer
+let cur = load('current', null), walk = load('walk', null), timer = load('timer', {});
+timer = { len: timer.len || 90, end: timer.end || 0, left: timer.left ?? (timer.len || 90) }; // end > 0 : en marche ; sinon left = temps restant en pause
+let tab = 'seance', rich = [], sides = [], prefs = {}, adv, col = null, syncing = false, dbErr = '';
+
+/* ---------- données ---------- */
+const valid = s => s && Number.isFinite(s.t) && Array.isArray(s.ex) && s.ex.every(e => e && Array.isArray(e.sets));
+// Une sauvegarde collée est une donnée externe : on n'accepte que les formes connues
+const str = v => typeof v === 'string' && v.length < 200, num = Number.isFinite;
+const importable = (k, v) => /^[\w:.-]{1,100}$/.test(k) && v && (
+  k.startsWith('pref-') ? str(v.v) || num(v.v)
+  : v.id === k && num(v.t) && (v.kind === 'side' ? str(v.label) && Object.hasOwn(SIDE_XP, v.type)
+  : !v.kind && str(v.name) && valid(v) && v.ex.every(e => str(e.n) && str(e.m) && num(e.rest ?? 90) && e.sets.every(x => x && num(x.kg) && num(x.r)))));
+const compute = () => {
+  const all = { ...cloud, ...pending };
+  rich = enrich(Object.values(all).filter(valid));
+  sides = Object.values(all).filter(s => s?.kind === 'side' && Number.isFinite(s.t) && SIDE_XP[s.type]);
+  prefs = Object.fromEntries(Object.entries(all).filter(([k, v]) => k.startsWith('pref-') && v).map(([k, v]) => [k.slice(5), v.v]));
+  adv = chronicle(rich, sides, Date.now());
+};
+const put = (id, s) => { pending[id] = s; save('pending', pending); compute(); sync(); };
+async function sync() {
+  if (!col || syncing) return;
+  syncing = true;
+  try {
+    for (let id; (id = Object.keys(pending)[0]);) {
+      const s = pending[id];
+      if (s) await col.doc(id).set(s); else await col.doc(id).delete();
+      if (s) cloud[id] = s; else delete cloud[id];
+      if (pending[id] === s) delete pending[id];
+      save('cloud', cloud); save('pending', pending);
+    }
+    dbErr = '';
+  } catch (e) {
+    dbErr = e?.code === 'quota_exceeded' ? 'Base pleine : supprime d’anciennes séances.' : 'Synchronisation en attente. Tes séances restent sur cet appareil.';
+  }
+  syncing = false; note();
+}
+async function connect() {
+  if (!window.claude?.use) { navigator.storage?.persist?.().catch(() => {}); return; } // hors claude.ai : stockage local seul
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  const id = await user?.id();
+  if (!db || !id) { dbErr = 'Mode local : les séances restent sur cet appareil.'; return note(); }
+  col = db.collection('data/users/' + id);
+  col.onSnapshot(snap => {
+    if (snap.metadata.fromCache) return;
+    cloud = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    save('cloud', cloud); compute(); hud();
+    if (!(tab === 'seance' && cur)) render();
+  }, () => { dbErr = 'Synchronisation coupée. Recharge la page pour réessayer.'; note(); });
+  sync();
+}
+function note() {
+  const m = !storageOk && !col ? 'Sauvegarde impossible dans ce navigateur : tes données seront perdues.' : dbErr;
+  $('#note').textContent = m; $('#note').hidden = !m;
+}
+
+/* ---------- décor ---------- */
+const HERO = ['....hhhh....', '...hhhhhh...', '...hssssh...', '...sesses...', '...ssssss...', '....ssss....', '..tttttttt..', '..tttttttt..', '...tttttt...', '...tttttt...', '...bbbbbb...', '...pppppp...', '...pp..pp...', '...pp..pp...', '..kkk..kkk..'];
+const GOLEM = ['...gggggg...', '..gggggggg..', '..gyyggyyg..', '..gggggggg..', '.gggddddggg.', 'gggggggggggg', 'gg.gggggg.gg', 'gg.gdggdg.gg', 'gg.gggggg.gg', 'dd.gggggg.dd', '...gg..gg...', '...gg..gg...', '..ddd..ddd..'];
+const PET = ['c..c....', 'cccc...c', 'cece...c', 'cccccccc', '.cccccc.', '.c.cc.c.'];
+const BOSS_COL = [['#5c6270', '#33384a'], ['#e9dccb', '#a98f9b'], ['#4f7d5a', '#2c4a3b'], ['#4a73a8', '#283f6b'], ['#7a4a63', '#43253b']];
+const draw = (map, n, c) => map.flatMap((r, y) => [...r].map((v, x) => v === '.' ? '' : `<rect x="${x * n}" y="${y * n}" width="${n + .3}" height="${n + .3}" fill="${c[v]}"/>`)).join('');
+// Objet porté : choix du joueur, sinon le plus rare possédé
+function worn(slot) {
+  const v = prefs[slot];
+  if (v === 'none') return -1;
+  if (Number.isInteger(v) && adv.owned.has(slot + v)) return v;
+  return [3, 2, 1, 0].find(i => adv.owned.has(slot + i)) ?? -1;
+}
+const tint = slot => { const i = worn(slot); return i < 0 ? null : SLOTS[slot].items[i][1]; };
+function scene(rank) {
+  const c = { h: '#5b2333', s: '#f6b48a', e: '#2a1322', t: tint('body') || '#c9b8a8', b: '#2a1322', p: '#5d3a66', k: '#2a1322' };
+  const px = draw(HERO, 8, c), iron = tint('iron') || '#2a1322';
+  const plates = [...Array(rank + 1)].map((_, i) => { const h = 56 - i * 6, x = 18 + i * 10; return `<rect x="${-x - 8}" y="${-14 - h / 2}" width="8" height="${h}" fill="${iron}" stroke="#2a1322" stroke-width="1.5"/><rect x="${96 + x}" y="${-14 - h / 2}" width="8" height="${h}" fill="${iron}" stroke="#2a1322" stroke-width="1.5"/>`; }).join('');
+  const cape = tint('cape') ? `<path d="M24 46H72L88 112H8Z" fill="${tint('cape')}"/>` : '';
+  const h = worn('head'), hc = tint('head');
+  const hat = h < 0 ? '' : h < 2 ? `<path d="M24 12H72V20H24z" fill="${hc}"/>` : h === 2 ? `<path d="M24-2H72V16H24z" fill="${hc}"/><path d="M24 10H16V-6H8V-10H20V4H24zM72 10H80V-6H88V-10H76V4H72z" fill="#fff1e2"/>` : `<path d="M26 8V-8H34V-2H44V-10H52V-2H62V-8H70V8z" fill="${hc}"/>`;
+  const pet = tint('pet') ? `<g transform="translate(160 219)">${draw(PET, 5, { c: tint('pet'), e: '#2a1322' })}</g>` : '';
+  const [g, d] = BOSS_COL[adv.boss.look], foe = adv.boss.dead ? '' : `<path d="M410 262h160v8H410z" fill="#2a1322"/><g transform="translate(416 95)"><g id="boss" style="animation-delay:-.8s">${draw(GOLEM, 12.8, { g, d, y: '#ffd75e' })}</g></g>`;
+  $('#scene').innerHTML = `<svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${adv.boss.dead ? 'Ton héros soulève une barre, le boss est vaincu' : 'Ton héros soulève une barre face au boss de la semaine'}">
+  <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#e8506a"/><stop offset="1" stop-color="#ffc27d"/></linearGradient></defs>
+  <rect width="800" height="300" fill="url(#g)"/>
+  <path d="M340 130h20v-20h20v-20h40v-10h60v10h40v20h20v20h20v100H340z" fill="#ffe3a3"/>
+  <path d="M90 60h30v-10h50v10h40v10H90zM610 90h40V80h50v10h30v10H610z" fill="#ffd0a8"/>
+  <path d="M0 190h40v-20h40v-30h30v-20h40v20h30v30h50v20h50v20h60v-20h50v-20h70v20h60v-30h40v-30h30v-20h40v30h40v30h50v20h80v120H0z" fill="#b8425f"/>
+  <path d="M0 220h70v-14h80v14h90v12h110v-12h120v12h110v-18h90v12h130v80H0z" fill="#762b4d"/>
+  <path d="M620 250v-70h-10v-20h20v10h14v-10h20v10h14v-10h20v20h-10v70zM644 250v-26h20v26z" fill="#4b1c38" fill-rule="evenodd"/>
+  <path d="M0 250H800V300H0z" fill="#3f1e31"/><path d="M0 250H800V258H0z" fill="#a34358"/>
+  <path d="M150 262h210v8H150z" fill="#2a1322"/>${foe}${pet}
+  <g transform="translate(226 122) scale(1.18)"><g id="hero">${cape}${px}${hat}<path d="M0-18H12V40H24V56H8V48H0zM96-18H84V40H72V56H88V48H96z" fill="#f6b48a"/><rect x="-80" y="-17" width="256" height="6" fill="#fff1e2"/>${plates}<path d="M-2-20H14V-8H-2zM82-20H98V-8H82z" fill="#f6b48a"/></g></g></svg>`;
+}
+function hud() {
+  const l = levelOf(adv.xp);
+  scene(l.rank);
+  $('#hud>div').innerHTML = `<div class="row"><h1>Niveau ${l.level}</h1><span class="px" style="font-size:28px">${esc(adv.badges.some(b => b.got && b.title === prefs.title) ? prefs.title : l.title)}</span></div>
+  <div class="bar" style="margin:10px 0 6px"><i style="width:${l.into / l.need * 100}%"></i></div><small>${fmt(l.into)} / ${fmt(l.need)} XP avant le niveau ${l.level + 1}</small>`;
+}
+
+/* ---------- vues ---------- */
+const questList = type => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? '✓ ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
+
+const bossCard = () => { const b = adv.boss; return `<section><h2>${b.dead ? 'Boss vaincu' : 'Boss de la semaine'}</h2><div class="card"><div class="row"><h3>${b.name}</h3><b>${b.dead ? 'Le prochain arrive lundi' : `${b.left} / ${b.hp} PV`}</b></div>${b.dead ? '' : `<div class="bar"><i style="width:${b.left / b.hp * 100}%"></i></div><small>Série validée : 10 dégâts. Record battu : +40, coup critique. Le vaincre donne 200 XP et un objet épique ou légendaire.</small>`}</div>
+  <div class="card"><div class="row"><h3>Flamme : ${adv.flame} semaine${adv.flame > 1 ? 's' : ''}</h3><b>${Math.min(2, adv.weekSessions)} / 2 séances</b></div><small>${adv.weekSessions >= 2 ? 'Flamme entretenue cette semaine.' : 'Deux séances par semaine suffisent à l’entretenir.'} ${adv.shields ? `Boucliers contre une semaine ratée : ${adv.shields}.` : 'Un bouclier est gagné toutes les 4 semaines.'}</small></div></section>`; };
+// Bonus promis si la séance a lieu aujourd'hui
+function bonusText() {
+  if (!rich.length) return '';
+  const gap = dayNum(Date.now()) - dayNum(rich.at(-1).t);
+  return gap >= 6 ? 'Bonus de retour prêt : +100 XP, et +50 % d’XP de séance.' : gap >= 2 ? `XP de repos prête : +${Math.min(2, gap - 1) * 25} % sur ta séance.` : '';
+}
+function home() {
+  const r = recommend(rich, Date.now()), p = PROGRAMS[r.key];
+  return `<section><h2>${r.rest ? 'Repos conseillé' : 'Séance du jour : ' + p.name}</h2><p>${r.why}</p>
+  ${bonusText() ? `<b style="color:var(--go)">${bonusText()}</b>` : ''}
+  <div class="card">${r.rest ? `<h3>Prochaine séance : ${p.name}</h3>` : ''}<ul>${p.list.map(n => { const e = exoFrom(n, rich), s = e.sets[0]; return `<li class="row"><span>${n}</span><b>${e.sets.length} × ${s.r}${s.kg ? ` à ${fmt(s.kg)} kg` : ''}</b></li>`; }).join('')}</ul>
+  <button class="${r.rest ? '' : 'go'} big" data-a="start" data-v="${r.key}">${r.rest ? 'M’entraîner quand même' : 'Commencer'}</button>${r.rest ? '<button class="go" data-a="tab" data-v="quetes">Faire une quête annexe</button>' : ''}</div>
+  <div class="row" style="justify-content:start"><small>Autre séance :</small>${Object.entries(PROGRAMS).filter(([k]) => k !== r.key).map(([k, v]) => `<button data-a="start" data-v="${k}">${v.name}</button>`).join('')}<button data-a="start" data-v="">Séance libre</button></div></section>
+  ${bossCard()}
+  <section><h2>Quêtes du jour</h2>${questList('day')}</section>`;
+}
+function workout() {
+  return `<section><label for="wname"><small>${cur.edit ? 'Modification de la séance' : 'Séance en cours'}</small></label><input id="wname" maxlength="40" value="${esc(cur.name)}" style="font-weight:800;font-size:20px"></section>
+  ${cur.ex.map((e, i) => `<section class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(e.n)}</h3><button class="flat" data-a="delex" data-i="${i}" aria-label="Retirer ${esc(e.n)}">Retirer</button></div>
+  <div class="row" style="flex-wrap:nowrap"><small>${esc(e.m)}${e.hint ? '. ' + esc(e.hint) : ''}</small><select id="rest${i}" data-i="${i}" aria-label="Repos pour ${esc(e.n)}" style="width:130px;flex:none">${[...new Set([30, 45, 60, 75, 90, 120, 150, 180, 240, 300, e.rest])].sort((a, b) => a - b).map(s => `<option value="${s}" ${s === e.rest ? 'selected' : ''}>Repos ${mmss(s)}</option>`).join('')}</select></div>
+  <div class="set head"><span></span><span>kg</span><span>Reps</span><span>Fait</span><span></span></div>
+  ${e.sets.map((s, j) => `<div class="set"><b>${j + 1}</b><input id="k${i}-${j}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg ? String(s.kg).replace('.', ',') : ''}" placeholder="0" aria-label="Charge série ${j + 1}"><input id="r${i}-${j}" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${s.r || ''}" aria-label="Répétitions série ${j + 1}"><button class="ok" data-a="ok" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="Série ${j + 1} faite">✓</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">✕</button></div>`).join('')}
+  <button data-a="addset" data-i="${i}">Ajouter une série</button></section>`).join('')}
+  <section><button data-a="pick">Ajouter un exercice</button><button class="go big" data-a="finish">${cur.edit ? 'Enregistrer' : 'Terminer la séance'}</button><button class="flat" data-a="quit">${cur.edit ? 'Annuler la modification' : 'Abandonner'}</button></section>`;
+}
+function sideCards() {
+  const now = Date.now(), did = t => sides.some(s => s.id === sideId(t, now));
+  const simple = (t, where) => `<div class="card ${did(t) ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><h3>${where}</h3><span class="px" style="white-space:nowrap">+${SIDE_XP[t]} XP</span></div><p>${sideOffer(t, now)}</p>${did(t) ? '<b>✓ Fait aujourd’hui</b>' : `<button data-a="side" data-v="${t}">C’est fait</button>`}</div>`;
+  let g;
+  if (walk) g = walk.lat == null ? `<p>${walk.why} Marche ${walk.min} minutes à la place.</p><p id="gdist" class="px" style="font-size:32px"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=parc" target="_blank" rel="noopener">Trouver un parc dans Maps</a><button class="go" id="gok" data-a="arrive" disabled>Terminer la marche</button><button class="flat" data-a="unwalk">Abandonner</button>`
+    : `<p id="gdist" class="px" style="font-size:32px" role="status">Localisation…</p><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${walk.lat.toFixed(5)},${walk.lon.toFixed(5)}&travelmode=walking" target="_blank" rel="noopener">Itinéraire dans Maps</a><small>Le point est tiré au hasard. S’il tombe dans un lieu privé, dangereux ou inaccessible, change-le.</small><button data-a="newpoint">Changer de point</button><button class="flat" data-a="unwalk">Abandonner</button>`;
+  else g = did('gps') ? '<b>✓ Fait aujourd’hui</b>' : `<p>Un point est tiré autour de toi. Rejoins-le à pied.</p><div class="row">${[500, 1000, 2000].map(d => `<button data-a="walk" data-v="${d}" style="flex:1">${d < 1000 ? d + ' m' : d / 1000 + ' km'}</button>`).join('')}</div><small>Ta position reste sur ton téléphone. Seul le bouton Maps transmet le point d’arrivée à Google.</small>`;
+  return `<section><h2>Quêtes annexes</h2><small>Pour les jours sans salle. Chacune inflige 20 dégâts au boss.</small><div class="card"><div class="row" style="flex-wrap:nowrap"><h3>Point mystère</h3><span class="px" style="white-space:nowrap">+${SIDE_XP.gps} XP</span></div>${g}</div><div class="two">${simple('home', 'À la maison')}${simple('out', 'Dehors')}</div></section>`;
+}
+function hero() {
+  const item = (slot, i) => `<button data-a="wear" data-s="${slot}" data-v="${i}" aria-pressed="${worn(slot) === i}" class="r${i}" style="display:flex;gap:10px;align-items:center;text-align:left"><i style="flex:none;width:18px;height:18px;border-radius:3px;background:${SLOTS[slot].items[i][1]}"></i><span>${SLOTS[slot].items[i][0]}<br><small>${RARITIES[i]}${worn(slot) === i ? ', porté' : ''}</small></span></button>`;
+  return `<section><h2>Équipement</h2><small>${adv.owned.size} objets sur 20. Un objet par séance, un épique ou mieux par boss. Un doublon rapporte 25 XP.</small>${Object.entries(SLOTS).map(([k, s]) => { const own = [0, 1, 2, 3].filter(i => adv.owned.has(k + i)); return `<div class="card"><h3>${s.name}</h3>${own.length ? `<div class="two">${own.map(i => item(k, i)).join('')}</div>` : '<small>Rien trouvé pour l’instant.</small>'}</div>`; }).join('')}</section>
+  <section><h2>Rangs musculaires</h2><ul>${adv.muscles.map(m => `<li class="card" style="grid-template-columns:44px minmax(0,1fr);align-items:center"><span class="px" style="font-size:44px">${m.rank}</span><div><div class="row"><b>${m.m}</b><small>${m.next ? `${m.v} / ${m.next} séries` : `${m.v} séries`}</small></div><div class="bar"><i style="width:${m.part * 100}%"></i></div></div></li>`).join('')}</ul></section>
+  <section><h2>Hauts faits</h2><small>Chacun donne 50 XP et un titre. Touche un titre pour l’afficher.</small><div class="two">${adv.badges.map(b => b.got ? `<button data-a="title" data-v="${esc(b.title)}" aria-pressed="${prefs.title === b.title}" style="text-align:left"><span class="px">${b.title}</span><br><small>${b.label}</small></button>` : `<div class="card" style="gap:0;opacity:.75"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></section>`;
+}
+const backup = () => `<section><h2>Sauvegarde</h2><small>Copie ton aventure pour la mettre à l’abri ou la passer sur un autre appareil.</small><div class="row" style="justify-content:start"><button data-a="export">Copier ma sauvegarde</button><button data-a="import">Restaurer</button></div></section>`;
+const quests = () => sideCards() + Object.entries(QUESTS).map(([k, q]) => `<section><h2>${q.name}</h2>${questList(k)}</section>`).join('') + '<small>Les quêtes se valident seules en fin de séance. Un jour de repos ne fait rien perdre.</small>';
+const journal = () => `<section><h2>Journal</h2>${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp} XP</span></div>
+  <small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${s.nSets} séries${s.volume ? `, ${fmt(s.volume)} kg soulevés` : ''}${s.restXp ? `, dont ${s.restXp} XP de repos` : ''}${s.backXp ? `, ${s.backXp} XP de retour` : ''}</small>
+  ${adv.loot.filter(l => l.from === s.id).map(l => `<span class="tag r${l.rarity}">${l.name}, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</span>`).join('')}
+  <ul>${s.ex.map(e => `<li><b>${esc(e.n)}</b>${s.records.includes(e.n) ? ' <span style="color:var(--go)">Record</span>' : ''}<br><small>${e.sets.filter(x => x.ok).map(x => x.kg ? `${fmt(x.r)} × ${fmt(x.kg)} kg` : `${fmt(x.r)} reps`).join(', ')}</small></li>`).join('')}</ul>
+  <div class="row"><button data-a="again" data-v="${esc(s.id)}" ${cur ? 'disabled' : ''}>Refaire</button><span><button class="flat" data-a="edit" data-v="${esc(s.id)}" ${cur ? 'disabled' : ''}>Modifier</button><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></span></div></li>`).join('')}</ul>` : '<div class="card"><h3>Page blanche</h3><p>Ta première séance s’écrira ici, avec tes charges et tes records.</p><button class="go" data-a="tab" data-v="seance">Voir la séance du jour</button></div>'}</section>${sides.length ? `<section><h2>Quêtes annexes faites</h2><ul>${[...sides].sort((a, b) => b.t - a.t).map(s => `<li class="card"><b>${esc(s.label)}</b><div class="row"><small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, +${SIDE_XP[s.type]} XP</small><button class="flat" data-a="del" data-v="${esc(s.id)}">Supprimer</button></div></li>`).join('')}</ul></section>` : ''}` + backup();
+
+function render() {
+  compute(); hud();
+  main.innerHTML = tab === 'quetes' ? quests() : tab === 'heros' ? hero() : tab === 'journal' ? journal() : cur ? workout() : home();
+  document.querySelectorAll('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('#scene').hidden = !(tab === 'heros' || (tab === 'seance' && !cur));
+  walkTick();
+  note();
+}
+const touch = () => { save('current', cur); render(); };
+const open = html => { box.innerHTML = html; if (!dlg.open) dlg.showModal(); };
+let onYes = null;
+const ask = (title, text, yes, fn) => { onYes = fn; open(`<h2>${title}</h2><p>${text}</p><button class="hot" data-a="yes">${yes}</button><button data-a="close">Annuler</button>`); };
+
+/* ---------- chronomètre (basé sur l'heure de fin : juste même après une mise en veille) ---------- */
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const ICON = { play: '<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>' };
+let audio, rang = !timer.end || Date.now() > timer.end, shown = '';
+const remain = () => timer.end ? Math.max(0, Math.ceil((timer.end - Date.now()) / 1000)) : timer.left;
+function setTimer(t) { timer = { ...timer, ...t }; save('timer', timer); tick(); }
+function run(sec) {
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  rang = false; setTimer({ end: Date.now() + sec * 1000 });
+}
+const startTimer = len => { timer.len = timer.left = len; run(len); };
+function tick() {
+  const left = remain(), over = timer.end > 0 && !left, going = timer.end > 0 && !over, icon = going ? 'pause' : 'play';
+  $('#clock').textContent = over ? 'C’est reparti !' : mmss(left);
+  $('#clock').classList.toggle('msg', over);
+  $('#tbar i').style.width = Math.min(100, left / timer.len * 100) + '%';
+  if (shown !== icon) { shown = icon; $('#tg').innerHTML = ICON[icon]; $('#tg').setAttribute('aria-label', going ? 'Pause' : 'Lancer'); }
+  $('#dock').classList.toggle('end', over);
+  if (over && !rang) {
+    rang = true; navigator.vibrate?.([200, 100, 200]);
+    if (audio) [0, .25, .5].forEach(d => { const o = audio.createOscillator(), g = audio.createGain(); o.type = 'square'; o.frequency.value = d === .5 ? 1046 : 784; g.gain.value = .12; o.connect(g).connect(audio.destination); o.start(audio.currentTime + d); o.stop(audio.currentTime + d + .16); });
+  }
+}
+setInterval(tick, 250);
+
+/* ---------- point mystère ---------- */
+let watch = null, here = null;
+const setWalk = w => { walk = w; save('walk', w); if (!w && watch !== null) { navigator.geolocation.clearWatch(watch); watch = null; } };
+const pos = c => ({ lat: c.latitude, lon: c.longitude });
+function finishSide(type, label) {
+  const now = Date.now(), x0 = adv.xp, dead0 = adv.boss.dead;
+  put(sideId(type, now), { kind: 'side', id: sideId(type, now), t: now, type, label });
+  render();
+  open(`<h2>Quête annexe accomplie</h2><p class="px" style="font-size:64px;color:var(--go)">+${fmt(adv.xp - x0)} XP</p><p>${adv.boss.dead && !dead0 ? `${adv.boss.name} est vaincu ! Son butin t’attend dans l’onglet Héros.` : adv.boss.dead ? 'Le boss est déjà à terre.' : `${adv.boss.name} perd 20 PV.`}</p><button class="go big" data-a="close">Continuer</button>`);
+}
+function goWalk(dist) {
+  // Sans GPS : marche minutée équivalente, aller-retour à 80 m/min
+  const timed = why => { setWalk({ dist, start: Date.now(), min: Math.round(dist * 2 / 80 / 5) * 5, why }); render(); };
+  if (!navigator.geolocation) return timed('GPS absent de ce navigateur.');
+  open('<h2>Recherche de ta position…</h2><p>Autorise la localisation si ton téléphone le demande.</p><button data-a="close">Fermer</button>');
+  let used = false;
+  const once = f => v => { if (!used) { used = true; dlg.close(); f(v); } };
+  navigator.geolocation.getCurrentPosition(once(p => {
+    here = p.coords; // entre 75 et 100 % de la distance demandée
+    setWalk({ dist, start: Date.now(), ...pointAt(pos(here), dist * (.75 + Math.random() * .25), Math.random() * 2 * Math.PI) });
+    render();
+  }), once(e => timed(e.code === 1 ? 'Localisation refusée ou bloquée ici.' : 'Position introuvable.')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
+}
+function walkTick() {
+  if (!walk) return;
+  if (walk.lat == null) {
+    const left = Math.max(0, Math.ceil((walk.start + walk.min * 60000 - Date.now()) / 1000)), el = $('#gdist');
+    if (el) { el.textContent = left ? 'Encore ' + mmss(left) : 'Marche accomplie !'; $('#gok').disabled = left > 0; }
+    return;
+  }
+  if (watch === null) watch = navigator.geolocation.watchPosition(p => { here = p.coords; walkTick(); }, () => { const el = $('#gdist'); if (el) el.textContent = 'Signal GPS perdu'; }, { enableHighAccuracy: true });
+  if (!here) return;
+  const d = distance(pos(here), walk), el = $('#gdist');
+  if (d <= 60 + Math.min(40, here.accuracy || 0)) { setWalk(null); finishSide('gps', 'Point mystère rejoint'); return; }
+  if (el) el.textContent = `${d < 1000 ? Math.round(d / 10) * 10 + ' m' : fmt(d / 1000) + ' km'} vers le ${heading(pos(here), walk)}`;
+}
+setInterval(() => walk?.lat == null && walkTick(), 1000);
+
+/* ---------- actions ---------- */
+function showPick() {
+  open(`<h2>Ajouter un exercice</h2><input id="find" type="search" maxlength="40" placeholder="Chercher ou créer" aria-label="Chercher ou créer un exercice"><ul id="list"></ul><button data-a="close">Fermer</button>`);
+  pickList('');
+}
+function pickList(q) {
+  const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), known = new Map(EXOS.map(e => [e.n, e.m]));
+  rich.forEach(s => s.ex.forEach(e => known.set(e.n, e.m)));
+  q = q.trim();
+  const hits = [...known].filter(([n, m]) => norm(n + ' ' + m).includes(norm(q)));
+  $('#list').innerHTML = hits.map(([n, m]) => `<li><button data-a="addex" data-v="${esc(n)}" data-m="${esc(m)}"><span>${esc(n)}</span><small>${esc(m)}</small></button></li>`).join('')
+    + (q && ![...known.keys()].some(n => norm(n) === norm(q)) ? `<li><p>Créer « ${esc(q)} » pour :</p></li>` + MUSCLES.map(m => `<li><button data-a="addex" data-v="${esc(q)}" data-m="${m}">${m}</button></li>`).join('') : '');
+}
+function finish() {
+  const ex = cur.ex.map(({ n, m, rest, sets }) => ({ n, m, rest, sets: sets.filter(s => s.ok && s.r > 0) })).filter(e => e.sets.length);
+  if (!ex.length) return open('<h2>Aucune série validée</h2><p>Coche au moins une série avec ses répétitions pour enregistrer la séance.</p><button class="go" data-a="close">Compris</button>');
+  const before = adv.xp, l0 = levelOf(before), b0 = adv.boss, now = Date.now();
+  const done = () => Object.entries(QUESTS).flatMap(([k, q]) => questState(rich, k, q.num(now)).filter(x => x.done).map(x => x.label + ' (' + q.name.toLowerCase() + ')'));
+  const q0 = done(), { edit, id } = cur;
+  const s = { id, start: cur.start, t: edit ? cur.t : now, name: cur.name.trim() || 'Séance', ex };
+  cur = null; save('current', null);
+  setTimer({ end: 0, left: timer.len });
+  put(id, s); hud();
+  if (edit) { tab = 'journal'; render(); return; }
+  render(); scrollTo(0, 0);
+  const after = adv.xp, loot = adv.loot.filter(l => l.from === id), crit = adv.boss.dead && !b0.dead, l1 = levelOf(after), me = rich.find(x => x.id === id), got = done().filter(x => !q0.includes(x));
+  open(`<h2>${l1.level > l0.level ? `Niveau ${l1.level} atteint !` : 'Séance terminée'}</h2><p class="px" style="font-size:64px;color:var(--go)">+${fmt(after - before)} XP</p>
+  <p>${me.nSets} séries, ${me.nReps} répétitions${me.volume ? `, ${fmt(me.volume)} kg soulevés` : ''}.</p>
+  ${me.backXp ? `<p>Content de te revoir : +${me.backXp} XP de retour.</p>` : ''}${me.restXp ? `<p>Repos bien utilisé : +${me.restXp} XP.</p>` : ''}
+  ${b0.dead ? '' : `<div><h3>${crit ? `${adv.boss.name} est vaincu !` : `${adv.boss.name} : −${b0.left - adv.boss.left} PV`}</h3><div class="bar"><i style="width:${adv.boss.left / adv.boss.hp * 100}%"></i></div></div>`}
+  <div><h3>Butin</h3>${loot.map(l => `<p class="r${l.rarity}"><b>${l.name}</b>, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</p>`).join('')}</div>
+  ${me.records.length ? `<div><h3>Records battus</h3><p>${me.records.map(esc).join(', ')}</p></div>` : ''}${got.length ? `<div><h3>Quêtes accomplies</h3><p>${got.join('<br>')}</p></div>` : ''}<button class="go big" data-a="close">Continuer</button>`);
+}
+const fresh = (name, ex) => { cur = { id: crypto.randomUUID?.() ?? 's' + Date.now() + Math.random().toString(36).slice(2), start: Date.now(), name, ex }; tab = 'seance'; touch(); scrollTo(0, 0); };
+const ACT = {
+  tab: d => { tab = d.v; render(); scrollTo(0, 0); },
+  export: async () => {
+    const text = JSON.stringify(Object.fromEntries(Object.entries({ ...cloud, ...pending }).filter(([, v]) => v)));
+    open(`<h2>Sauvegarde</h2><p id="copied" role="status">Copie le texte ci-dessous et garde-le, par exemple dans une note.</p><textarea id="dump" readonly rows="6" aria-label="Sauvegarde" style="width:100%;font-size:16px;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea><button data-a="close">Fermer</button>`);
+    $('#dump').value = text;
+    try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Sauvegarde copiée. Colle-la dans une note, ou dans RPGym sur un autre appareil.'; } catch { $('#dump').select(); }
+  },
+  import: () => open(`<h2>Restaurer</h2><p id="imsg" role="status">Colle ta sauvegarde. Elle s’ajoute à l’aventure actuelle ; une séance présente des deux côtés prend la version collée.</p><textarea id="paste" rows="6" aria-label="Sauvegarde à restaurer" style="width:100%;font-size:16px;background:var(--in);color:inherit;border:0;border-radius:6px"></textarea><button class="go" data-a="restore">Restaurer</button><button data-a="close">Annuler</button>`),
+  restore: () => {
+    let data = null;
+    try { data = JSON.parse($('#paste').value); } catch {}
+    const good = data && typeof data === 'object' ? Object.entries(data).filter(([k, v]) => importable(k, v)) : [];
+    if (!good.length) { $('#imsg').textContent = 'Sauvegarde illisible ou incomplète. Rien n’a été modifié.'; return; }
+    for (const [k, v] of good) pending[k] = v;
+    save('pending', pending); sync(); render();
+    open(`<h2>Aventure restaurée</h2><p>Éléments importés : ${good.length} sur ${Object.keys(data).length}.</p><button class="go" data-a="close">Continuer</button>`);
+  },
+  side: d => finishSide(d.v, sideOffer(d.v, Date.now())),
+  walk: d => goWalk(+d.v),
+  newpoint: () => { const { dist } = walk; setWalk(null); goWalk(dist); },
+  unwalk: () => { setWalk(null); render(); },
+  arrive: () => { const m = walk.min; setWalk(null); finishSide('gps', `Marche de ${m} minutes`); },
+  wear: d => { put('pref-' + d.s, { v: worn(d.s) === +d.v ? 'none' : +d.v }); render(); },
+  title: d => { put('pref-title', { v: prefs.title === d.v ? '' : d.v }); render(); },
+  start: d => { const p = PROGRAMS[d.v]; fresh(p ? p.name : 'Séance libre', p ? p.list.map(n => exoFrom(n, rich)) : []); if (!p) showPick(); },
+  again: d => { const s = rich.find(x => x.id === d.v); fresh(s.name, s.ex.map(e => exoFrom(e.n, rich, e.m))); },
+  edit: d => { const { id, t, start, name, ex } = rich.find(x => x.id === d.v); cur = JSON.parse(JSON.stringify({ id, t, start, name, ex, edit: true })); cur.ex.forEach(e => e.rest ||= 90); tab = 'seance'; touch(); scrollTo(0, 0); },
+  del: d => ask('Supprimer cette entrée ?', 'Son XP, son butin et sa part dans les quêtes disparaîtront aussi.', 'Supprimer', () => { put(d.v, null); hud(); render(); }),
+  ok: d => {
+    const e = cur.ex[d.i], s = e.sets[d.j];
+    if (!s.ok && !(s.r > 0)) return $(`#r${d.i}-${d.j}`).focus();
+    s.ok = !s.ok;
+    $(`[data-a=ok][data-i="${d.i}"][data-j="${d.j}"]`).setAttribute('aria-pressed', s.ok);
+    // La charge se reporte sur les séries suivantes encore vides
+    if (s.ok && s.kg) e.sets.forEach((x, j) => { if (j > d.j && !x.ok && !x.kg) { x.kg = s.kg; $(`#k${d.i}-${j}`).value = String(s.kg).replace('.', ','); } });
+    save('current', cur);
+    if (s.ok && !cur.edit) startTimer(e.rest);
+  },
+  addset: d => { const e = cur.ex[d.i], l = e.sets.at(-1); e.sets.push({ kg: l?.kg || 0, r: l?.r || 8, ok: false }); touch(); },
+  delset: d => { cur.ex[d.i].sets.splice(d.j, 1); touch(); },
+  delex: d => { const e = cur.ex[d.i], rm = () => { cur.ex.splice(d.i, 1); touch(); }; e.sets.some(s => s.ok) ? ask('Retirer cet exercice ?', 'Ses séries validées seront perdues.', 'Retirer', rm) : rm(); },
+  pick: showPick,
+  addex: d => { cur.ex.push(exoFrom(d.v, rich, d.m)); dlg.close(); touch(); main.lastElementChild.scrollIntoView({ block: 'end' }); },
+  finish: () => { const left = cur.ex.reduce((a, e) => a + e.sets.filter(s => !s.ok).length, 0); left && cur.ex.some(e => e.sets.some(s => s.ok)) ? ask('Terminer maintenant ?', `Séries non cochées, donc ignorées : ${left}.`, 'Terminer', finish) : finish(); },
+  quit: () => ask(cur.edit ? 'Annuler la modification ?' : 'Abandonner la séance ?', cur.edit ? 'La séance d’origine reste intacte.' : 'Les séries notées ne seront pas enregistrées.', cur.edit ? 'Annuler la modification' : 'Abandonner', () => { cur = null; touch(); scrollTo(0, 0); }),
+  yes: () => { dlg.close(); const f = onYes; onYes = null; f?.(); },
+  close: () => dlg.close(),
+  toggle: () => { const left = remain(); if (timer.end && left) setTimer({ end: 0, left }); else run(left || timer.len); },
+  reset: () => setTimer({ end: 0, left: timer.len }),
+  less: () => adjust(-5), more: () => adjust(5),
+};
+function adjust(s) {
+  const left = remain(), v = Math.min(900, Math.max(5, left + s));
+  // À l'arrêt et au complet, on règle la durée elle-même ; sinon seulement le temps restant
+  if (!timer.end && left === timer.len) setTimer({ len: v, left: v });
+  else if (timer.end && left) setTimer({ end: timer.end + (v - left) * 1000 });
+  else setTimer({ end: 0, left: v });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ACT[b.dataset.a](b.dataset); });
+document.addEventListener('input', e => {
+  const t = e.target, { i, j, f } = t.dataset;
+  if (t.id === 'find') return pickList(t.value);
+  if (!cur) return;
+  if (t.id === 'wname') cur.name = t.value;
+  else if (t.id.startsWith('rest')) cur.ex[i].rest = +t.value;
+  else if (f) {
+    const v = parseFloat(t.value.replace(',', '.')) || 0;
+    cur.ex[i].sets[j][f] = f === 'r' ? Math.min(999, Math.max(0, Math.round(v))) : Math.min(999, Math.max(0, v));
+  }
+  save('current', cur);
+});
+addEventListener('online', sync);
+// Au retour sur l'app : nouveau jour, nouvelles quêtes
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); if (!(tab === 'seance' && cur)) render(); } });
+
+compute(); render(); tick();
+if (!window.claude?.use) navigator.serviceWorker?.register('sw.js').catch(() => {});
+connect().catch(() => { dbErr = 'Mode local : les séances restent sur cet appareil.'; note(); });
+}
+</script></body></html>
