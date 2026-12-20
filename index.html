@@ -82,18 +82,8 @@ timer = { len: timer.len || 90, end: timer.end || 0, left: timer.left ?? (timer.
 let tab = 'seance', rich = [], sides = [], prefs = {}, adv, col = null, syncing = false, dbErr = '';
 
 /* ---------- données ---------- */
-const valid = s => s && Number.isFinite(s.t) && Array.isArray(s.ex) && s.ex.every(e => e && Array.isArray(e.sets));
-// Une sauvegarde collée est une donnée externe : on n'accepte que les formes connues
-const str = v => typeof v === 'string' && v.length < 200, num = Number.isFinite;
-const importable = (k, v) => /^[\w:.-]{1,100}$/.test(k) && v && (
-  k.startsWith('pref-') ? str(v.v) || num(v.v)
-  : v.id === k && num(v.t) && (v.kind === 'side' ? str(v.label) && Object.hasOwn(SIDE_XP, v.type)
-  : !v.kind && str(v.name) && valid(v) && v.ex.every(e => str(e.n) && str(e.m) && num(e.rest ?? 90) && e.sets.every(x => x && num(x.kg) && num(x.r)))));
 const compute = () => {
-  const all = { ...cloud, ...pending };
-  rich = enrich(Object.values(all).filter(valid));
-  sides = Object.values(all).filter(s => s?.kind === 'side' && Number.isFinite(s.t) && SIDE_XP[s.type]);
-  prefs = Object.fromEntries(Object.entries(all).filter(([k, v]) => k.startsWith('pref-') && v).map(([k, v]) => [k.slice(5), v.v]));
+  ({ rich, sides, prefs } = readSave({ ...cloud, ...pending }));
   adv = chronicle(rich, sides, Date.now());
 };
 const put = (id, s) => { pending[id] = s; save('pending', pending); compute(); sync(); };
@@ -534,8 +524,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { sy
 let stale = false; // repos terminé pendant qu'un dialogue était ouvert
 dlg.addEventListener('close', () => { if (stale && cur) render(); stale = false; });
 
-// Séance commencée avec une version précédente : on la reprend en mode guidé
-if (cur && !cur.edit && !cur.phase) { cur.phase = 'set'; cur.at = nextSet(cur.ex); cur.plan = !cur.at; cur.last = null; }
+resumeOld(cur);
 compute(); render(); tick();
 if (!window.claude?.use) navigator.serviceWorker?.register('sw.js').catch(() => {});
 connect().catch(() => { dbErr = 'Mode local : les séances restent sur cet appareil.'; note(); });

@@ -102,3 +102,26 @@ test('GPS : distance et cap', () => {
   }
 });
 test('aventure vide', () => { const c = L.chronicle([], [], at(14)); a.equal(c.xp, 0); a.equal(c.boss.dead, false); });
+
+// Données telles que la première version en ligne (79bdae2) les écrivait. Ne pas les adapter au code : c'est le code qui doit savoir les relire.
+const V1 = () => JSON.parse(`{
+  "s1": { "id": "s1", "start": 1797260400000, "t": 1797264000000, "name": "Jambes", "ex": [{ "n": "Squat", "m": "Jambes", "rest": 180, "sets": [{ "kg": 60, "r": 8, "ok": true }, { "kg": 62.5, "r": 6, "ok": true }] }] },
+  "side-2026-12-15-gps": { "kind": "side", "id": "side-2026-12-15-gps", "t": 1797350400000, "type": "gps", "label": "Marche" },
+  "pref-title": { "v": "Novice" }
+}`);
+test('ancienne sauvegarde : importée et relue sans perte', () => {
+  const old = V1();
+  for (const [k, v] of Object.entries(old)) a.ok(L.importable(k, v), k);
+  const { rich, sides, prefs } = L.readSave({ ...old, supprimee: null });
+  a.deepEqual(rich.map(s => [s.id, s.t, s.name, s.ex]), [['s1', old.s1.t, 'Jambes', V1().s1.ex]]);
+  a.deepEqual(sides, [old['side-2026-12-15-gps']]); a.deepEqual(prefs, { title: 'Novice' });
+  const xp = s => L.chronicle(rich, s, old.s1.t).xp; a.ok(xp([]) > 0); a.ok(xp(sides) > xp([]));
+});
+test('ancienne séance en cours : reprise à la première série non faite', () => {
+  const ex = oks => [{ n: 'Squat', m: 'Jambes', rest: 180, hint: '', sets: oks.map(ok => ({ kg: 60, r: 8, ok })) }];
+  const old = { id: 'z', start: 1, name: 'Jambes', ex: ex([true, false]) };
+  a.deepEqual(L.resumeOld(structuredClone(old)), { ...old, phase: 'set', at: [0, 1], plan: false, last: null });
+  a.equal(L.resumeOld({ ...old, ex: ex([true]) }).plan, true);
+  const now = { ...old, phase: 'rest', at: [0, 1] }; a.deepEqual(L.resumeOld({ ...now }), now);
+  a.equal(L.resumeOld(null), null);
+});

@@ -274,4 +274,25 @@ function recommend(rich, now, easy = false) {
   return { key, rest: false, why: a === Infinity ? `Pas encore de séance ${m} dans ton historique.` : `${PROGRAMS[key].main[0]} : dernier travail il y a ${a} jours.` };
 }
 
-if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId };
+/* ---------- lecture des données enregistrées ---------- */
+const valid = s => s && Number.isFinite(s.t) && Array.isArray(s.ex) && s.ex.every(e => e && Array.isArray(e.sets));
+// Une sauvegarde collée est une donnée externe : on n'accepte que les formes connues
+const str = v => typeof v === 'string' && v.length < 200, num = Number.isFinite;
+const importable = (k, v) => /^[\w:.-]{1,100}$/.test(k) && v && (
+  k.startsWith('pref-') ? str(v.v) || num(v.v)
+  : v.id === k && num(v.t) && (v.kind === 'side' ? str(v.label) && Object.hasOwn(SIDE_XP, v.type)
+  : !v.kind && str(v.name) && valid(v) && v.ex.every(e => str(e.n) && str(e.m) && num(e.rest ?? 90) && e.sets.every(x => x && num(x.kg) && num(x.r)))));
+function readSave(all) {
+  return {
+    rich: enrich(Object.values(all).filter(valid)),
+    sides: Object.values(all).filter(s => s?.kind === 'side' && Number.isFinite(s.t) && SIDE_XP[s.type]),
+    prefs: Object.fromEntries(Object.entries(all).filter(([k, v]) => k.startsWith('pref-') && v).map(([k, v]) => [k.slice(5), v.v])),
+  };
+}
+// Séance commencée avec une version précédente : on la reprend en mode guidé
+function resumeOld(cur) {
+  if (cur && !cur.edit && !cur.phase) { cur.phase = 'set'; cur.at = nextSet(cur.ex); cur.plan = !cur.at; cur.last = null; }
+  return cur;
+}
+
+if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId, importable, readSave, resumeOld };
