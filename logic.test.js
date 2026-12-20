@@ -50,9 +50,11 @@ test('débutant : alterne A et B, un jour de repos entre deux, séance courte', 
   const ex = L.PROGRAMS.a.list.map(n => L.exoFrom(n, [], '', true));
   a.ok(ex.every(e => e.sets.length === 2 && e.sets[0].r >= 10)); a.ok(L.minutes(ex) <= 35, String(L.minutes(ex)));
 });
-test('débutant : deux séances battent le boss', () => {
+test('débutant : deux séances battent le boss, chaque semaine et sans record', () => {
   const mkA = d => ({ id: 'n' + d, t: at(d), name: 'x', ex: L.PROGRAMS.a.list.map(n => { const e = L.exoFrom(n, [], '', true); e.sets.forEach(s => s.ok = true); return e; }) });
-  a.equal(L.chronicle(L.enrich([mkA(14), mkA(17)]), [], at(17)).kills, 1);
+  const r = L.enrich([1, 3, 8, 10, 15, 17].map(mkA));
+  a.equal(r.flatMap(s => s.records).length, 0);
+  a.equal(L.chronicle(r, [], at(17)).kills, 3);
 });
 test('chaque exercice a une consigne', () => a.ok(L.EXOS.every(e => e.cue.length > 20)));
 test('recommandation', () => {

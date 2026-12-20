@@ -181,8 +181,7 @@ function chronicle(rich, sides, now) {
   let kills = 0, flame = 0, maxFlame = 0, shields = 0, boss;
   const first = events.length ? Math.min(cur, weekNum(events[0].t)) : cur;
   for (let w = first; w <= cur; w++) {
-    const hp = 200 + // deux séances de débutant suffisent
-      15 * Math.min(kills, 8);
+    const hp = 200; // deux séances de débutant (10 séries chacune) suffisent, chaque semaine
     let dmg = 0, dead = false;
     for (const e of events) {
       if (weekNum(e.t) !== w) continue;

@@ -33,7 +33,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 main [data-a=wear][aria-pressed=true],main [data-a=title][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}.tag{font-size:0.875rem;font-weight:800}.r0{color:#e0c9bd}.r1{color:#7debc8}.r2{color:#ff9d84}.r3{color:#ffd75e}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
 a{color:var(--go)}a.btn{display:grid;place-items:center;min-height:44px;border-radius:6px;background:var(--in);color:var(--ink);font-weight:800;text-decoration:none;padding:8px 14px}
-.set{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 52px 36px;gap:8px;align-items:center}
+.set{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 52px 44px;gap:8px;align-items:center}
 .set input{text-align:center;font-weight:800}
 .set .ok{padding:0;font-size:1.25rem}.set .ok[aria-pressed=true]{background:var(--go);color:var(--dark)}
 .set .x{padding:0;background:none;color:var(--dim)}
@@ -177,7 +177,7 @@ function hud() {
 }
 
 /* ---------- vues ---------- */
-const questList = type => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? '✓ ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
+const questList = (type, keep = () => true) => `<ul>${questState(rich, type, QUESTS[type].num(Date.now())).filter(keep).map(q => `<li class="card ${q.done ? 'done' : ''}"><div class="row" style="flex-wrap:nowrap"><b>${q.done ? '✓ ' : ''}${q.label}</b><span class="px" style="white-space:nowrap">+${q.xp} XP</span></div><div class="bar"><i style="width:${q.v / q.goal * 100}%"></i></div><small>${q.v} / ${q.goal}</small></li>`).join('')}</ul>`;
 
 const isEasy = () => prefs.level === 'new';
 const WORDS = '<details><summary>Les mots de la salle</summary><div><p><b>Répétition :</b> un mouvement complet, aller et retour.</p><p><b>Série :</b> plusieurs répétitions à la suite, sans s’arrêter.</p><p><b>Repos :</b> la pause entre deux séries. Elle fait partie de l’entraînement.</p><p><b>Charge :</b> le poids affiché sur la machine, la barre ou l’haltère.</p></div></details>';
@@ -263,7 +263,14 @@ function hero() {
   <section><h2>Hauts faits</h2><small>Chacun donne 50 XP et un titre. Touche un titre pour l’afficher.</small><div class="two">${adv.badges.map(b => b.got ? `<button data-a="title" data-v="${esc(b.title)}" aria-pressed="${prefs.title === b.title}" style="text-align:left"><span class="px">${b.title}</span><br><small>${b.label}</small></button>` : `<div class="card" style="gap:0;opacity:.75"><span class="px">${b.title}</span><small>${b.label}</small></div>`).join('')}</div></section>`;
 }
 const backup = () => `<section><h2>Sauvegarde</h2><small>Copie ton aventure pour la mettre à l’abri ou la passer sur un autre appareil.</small><div class="row" style="justify-content:start"><button data-a="export">Copier ma sauvegarde</button><button data-a="import">Restaurer</button></div></section>`;
-const quests = () => { const block = k => `<section><h2>${QUESTS[k].name}</h2>${questList(k)}</section>`; return block('day') + sideCards() + block('week') + block('month') + '<small>Les quêtes se valident seules en fin de séance. Un jour de repos ne fait rien perdre.</small>'; };
+// Repos conseillé : on ne montre aucun objectif du jour qui pousserait à s'entraîner
+function dayQuests() {
+  const now = Date.now(), title = `<h2>${QUESTS.day.name}</h2>`;
+  if (!recommend(rich, now, isEasy()).rest) return `<section>${title}${questList('day')}</section>`;
+  if (rich.some(s => dayNum(s.t) === dayNum(now))) return `<section>${title}${questList('day', q => q.done)}<small>C’est bon pour aujourd’hui. De nouvelles quêtes arrivent à ta prochaine séance.</small></section>`;
+  return `<section>${title}<div class="card"><h3>Jour de repos</h3><p>Pas d’objectif aujourd’hui : récupérer fait partie de l’entraînement. Si tu veux bouger, choisis une quête annexe légère.</p></div></section>`;
+}
+const quests = () => { const block = k => `<section><h2>${QUESTS[k].name}</h2>${questList(k)}</section>`; return dayQuests() + sideCards() + block('week') + block('month') + '<small>Les quêtes se valident seules en fin de séance. Un jour de repos ne fait rien perdre.</small>'; };
 const journal = () => `<section><h2>Journal</h2>${rich.length ? `<ul>${[...rich].reverse().map(s => `<li class="card"><div class="row" style="flex-wrap:nowrap"><h3>${esc(s.name)}</h3><span class="px" style="white-space:nowrap">+${s.xp} XP</span></div>
   <small>${new Date(s.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${s.nSets} séries${s.volume ? `, ${fmt(s.volume)} kg soulevés` : ''}${s.restXp ? `, dont ${s.restXp} XP de repos` : ''}${s.backXp ? `, ${s.backXp} XP de retour` : ''}</small>
   ${adv.loot.filter(l => l.from === s.id).map(l => `<span class="tag r${l.rarity}">${l.name}, ${RARITIES[l.rarity].toLowerCase()}${l.dup ? ' (doublon, +25 XP)' : ''}</span>`).join('')}
