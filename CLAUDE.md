@@ -6,8 +6,10 @@ Carnet de musculation en salle façon RPG. Interface et textes en français. En 
 
 - **Aucun commit, push ni mise à jour de l'artifact claude.ai** sans demande explicite. À la fin d'une modification, donner une description de commit en anglais, que l'utilisateur utilisera lui-même.
 - **Une question n'est pas une demande de modification.** Une demande d'information ou d'avis : répondre sans modifier, et proposer les changements utiles. Une demande d'action, même sous forme de question (« peux-tu ajouter… ? ») : l'exécuter. En cas de doute, demander.
+- **Ne pas choisir en silence.** Si une demande a plusieurs sens qui changent le résultat, les présenter avant de modifier. Sinon, dire l'hypothèse retenue.
 - **Rester dans le périmètre.** Faire seulement ce qui est demandé, proposer le reste.
-- **Vérifier avant d'annoncer que c'est fini.** Lancer `node --test`, essayer le parcours modifié au format téléphone, et dire ce qui n'a pas été testé.
+- **Vérifier avant d'annoncer que c'est fini.** Lancer `node --test`, essayer le parcours modifié au format téléphone, et dire ce qui n'a pas été testé. Ne rien affirmer sans l'avoir vérifié, et ne citer que des sources ouvertes et lues.
+- **Tout bug corrigé dans `logic.js` a un test** qui échoue sans la correction et passe avec.
 - **Demander avant d'ajouter** une bibliothèque ou un service externe.
 
 ## Deux rôles
@@ -39,7 +41,7 @@ Pas de build ni de bibliothèque : HTML, CSS et JavaScript simples. Seuls servic
 
 - XP, niveau, quêtes et butin ne sont pas stockés : `chronicle()` les recalcule depuis l'historique. Changer une règle change donc aussi le passé des joueurs. Signaler cet effet avant de le faire.
 - Ne jamais effacer les données des joueurs, ni les envoyer ailleurs, sans accord de l'utilisateur.
-- Les données vivent dans le `localStorage` des joueurs (clés `rpgym.*`). Toute évolution du format doit relire les anciennes données, y compris une séance en cours.
+- Les données vivent dans le `localStorage` des joueurs (clés `rpgym.*`). Toute évolution du format doit relire les anciennes données, y compris une séance en cours, et s'accompagner d'un test qui relit une ancienne sauvegarde.
 - Le butin est tiré à partir de l'identifiant de la séance. Modifier `rng`, `drop`, `SLOTS` ou les probabilités change les objets déjà gagnés.
 - Le même code tourne aussi dans un artifact claude.ai, avec une base synchronisée, mais sans GPS ni service worker. Garder les deux chemins fonctionnels.
 - Échapper avec `esc()` tout texte saisi ou importé avant de l'insérer dans le HTML.
