@@ -25,10 +25,36 @@ test('XP : séries plafonnées, séries non validées ignorées, quêtes compté
 test('niveaux', () => {
   a.equal(L.levelOf(199).level, 1); a.equal(L.levelOf(200).level, 2); a.equal(L.levelOf(459).level, 2); a.equal(L.levelOf(460).level, 3);
 });
-test('progression', () => {
-  a.deepEqual(L.suggest('Squat', L.enrich([S(14, 'Squat', 60, 10)]), 6, 10), { kg: 62.5, r: 6, n: 3, up: true });
-  a.deepEqual(L.suggest('Squat', L.enrich([S(14, 'Squat', 60, 8)]), 6, 10), { kg: 60, r: 9, n: 3 });
+const sug = (s, now = at(16)) => { const { why, ...x } = L.suggest('Squat', L.enrich([s]), 6, 10, 3, now); return x; };
+test('progression : hausse, +1 rep, ressenti dur, retour de pause', () => {
+  a.deepEqual(sug(S(14, 'Squat', 60, 10)), { kg: 62.5, r: 6, n: 3 });
+  a.deepEqual(sug(S(14, 'Squat', 60, 8)), { kg: 60, r: 9, n: 3 });
+  const dur = S(14, 'Squat', 60, 10); dur.ex[0].sets[2].f = 3; dur.ex[0].sets[2].kg = 55;
+  a.deepEqual(sug(dur), { kg: 55, r: 10, n: 3 });
+  a.deepEqual(sug(S(1, 'Squat', 60, 10), at(20)), { kg: 55, r: 6, n: 3 });
 });
+test('ressenti : ajuste la charge, jamais sous un palier', () => {
+  a.deepEqual([1, 2, 3].map(f => L.adjustLoad(60, f)), [62.5, 60, 55]);
+  a.equal(L.adjustLoad(10, 3), 7.5); a.equal(L.adjustLoad(2.5, 3), 2.5); a.equal(L.adjustLoad(0, 1), 0);
+});
+test('série suivante : saute le fait et le passé, revient en arrière', () => {
+  const e = (oks, skip) => ({ skip, sets: oks.map(ok => ({ ok })) });
+  a.deepEqual(L.nextSet([e([true, false]), e([false])], 0), [0, 1]);
+  a.deepEqual(L.nextSet([e([false]), e([false], true), e([true])], 1), [0, 0]);
+  a.equal(L.nextSet([e([true]), e([false], true)]), null); a.equal(L.nextSet([]), null);
+});
+test('débutant : alterne A et B, un jour de repos entre deux, séance courte', () => {
+  const s = { ...S(14, 'Presse à cuisses', 40, 10), name: 'Découverte A' }, r = L.enrich([s]);
+  a.equal(L.recommend([], at(14), true).key, 'a');
+  a.deepEqual([L.recommend(r, at(15), true).rest, L.recommend(r, at(16), true).rest, L.recommend(r, at(16), true).key], [true, false, 'b']);
+  const ex = L.PROGRAMS.a.list.map(n => L.exoFrom(n, [], '', true));
+  a.ok(ex.every(e => e.sets.length === 2 && e.sets[0].r >= 10)); a.ok(L.minutes(ex) <= 35, String(L.minutes(ex)));
+});
+test('débutant : deux séances battent le boss', () => {
+  const mkA = d => ({ id: 'n' + d, t: at(d), name: 'x', ex: L.PROGRAMS.a.list.map(n => { const e = L.exoFrom(n, [], '', true); e.sets.forEach(s => s.ok = true); return e; }) });
+  a.equal(L.chronicle(L.enrich([mkA(14), mkA(17)]), [], at(17)).kills, 1);
+});
+test('chaque exercice a une consigne', () => a.ok(L.EXOS.every(e => e.cue.length > 20)));
 test('recommandation', () => {
   a.equal(L.recommend([], at(14)).key, 'full');
   const r = L.enrich([S(14, 'Développé couché', 50, 8)]);
@@ -45,7 +71,7 @@ test('repos et retour : toujours un bonus', () => {
   a.deepEqual(r.map(s => [s.restXp, s.backXp]), [[0, 0], [0, 0], [20, 0], [40, 100]]);
 });
 test('boss : vaincu une seule fois, butin épique ou mieux', () => {
-  const r = L.enrich([S(14, 'Squat', 60, 8, 20), S(15, 'Squat', 60, 8, 20), S(16, 'Squat', 60, 8, 20)]), c = L.chronicle(r, [], at(16));
+  const r = L.enrich([S(14, 'Squat', 60, 8, 15), S(15, 'Squat', 60, 8, 15), S(16, 'Squat', 60, 8, 15)]), c = L.chronicle(r, [], at(16));
   a.equal(c.kills, 1); a.ok(c.boss.dead); a.equal(c.loot.length, 4);
   a.ok(c.loot.find(l => l.from === r[1].id && l.rarity >= 2));
   a.equal(L.chronicle(r, [], at(21)).boss.dead, false);

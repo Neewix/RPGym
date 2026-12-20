@@ -3,36 +3,41 @@
 
 const MUSCLES = ['Pectoraux', 'Dos', 'Épaules', 'Bras', 'Jambes', 'Abdos'];
 
-// nom, muscle, reps min, reps max, repos en s
+// nom, muscle, reps min, reps max, repos en s, consigne, poids du corps
 const EXOS = [
-  ['Développé couché', 'Pectoraux', 6, 10, 150],
-  ['Développé incliné haltères', 'Pectoraux', 8, 12, 120],
-  ['Écarté à la poulie', 'Pectoraux', 10, 15, 75],
-  ['Dips', 'Pectoraux', 5, 12, 120],
-  ['Tirage vertical', 'Dos', 8, 12, 120],
-  ['Rowing barre', 'Dos', 6, 10, 150],
-  ['Rowing à la poulie', 'Dos', 8, 12, 120],
-  ['Tractions', 'Dos', 4, 12, 150],
-  ['Soulevé de terre', 'Dos', 4, 8, 180],
-  ['Développé militaire', 'Épaules', 6, 10, 150],
-  ['Élévations latérales', 'Épaules', 12, 20, 75],
-  ['Face pull', 'Épaules', 12, 20, 75],
-  ['Curl haltères', 'Bras', 8, 12, 75],
-  ['Curl à la poulie', 'Bras', 10, 15, 75],
-  ['Extension triceps poulie', 'Bras', 10, 15, 75],
-  ['Squat', 'Jambes', 6, 10, 180],
-  ['Presse à cuisses', 'Jambes', 8, 12, 150],
-  ['Soulevé de terre roumain', 'Jambes', 8, 12, 150],
-  ['Leg extension', 'Jambes', 10, 15, 90],
-  ['Leg curl', 'Jambes', 10, 15, 90],
-  ['Hip thrust', 'Jambes', 8, 12, 120],
-  ['Mollets debout', 'Jambes', 10, 20, 60],
-  ['Crunch à la poulie', 'Abdos', 10, 15, 60],
-  ['Crunch', 'Abdos', 12, 20, 60],
-  ['Relevé de genoux', 'Abdos', 8, 15, 60],
-].map(([n, m, lo, hi, rest]) => ({ n, m, lo, hi, rest }));
+  ['Développé assis à la machine', 'Pectoraux', 8, 12, 120, 'Règle le siège pour avoir les poignées à hauteur de poitrine. Pousse sans décoller le dos, reviens lentement.'],
+  ['Développé couché', 'Pectoraux', 6, 10, 150, 'Pieds au sol, omoplates serrées. Descends la barre au milieu de la poitrine, puis pousse. Demande une parade ou utilise les sécurités.'],
+  ['Développé incliné haltères', 'Pectoraux', 8, 12, 120, 'Banc incliné à 30°. Descends les haltères de chaque côté de la poitrine, remonte sans les cogner.'],
+  ['Écarté à la poulie', 'Pectoraux', 10, 15, 75, 'Coudes légèrement pliés et fixes. Ramène les mains devant toi comme pour enlacer un arbre.'],
+  ['Dips', 'Pectoraux', 5, 12, 120, 'Penche un peu le buste. Descends jusqu’à avoir les coudes à angle droit, pas plus bas.', 1],
+  ['Tirage vertical', 'Dos', 8, 12, 120, 'Buste droit. Tire la barre vers le haut de la poitrine en baissant les coudes, jamais derrière la nuque.'],
+  ['Rowing à la poulie', 'Dos', 8, 12, 120, 'Dos droit. Tire la poignée vers le nombril en serrant les omoplates, sans te balancer.'],
+  ['Rowing barre', 'Dos', 6, 10, 150, 'Buste penché, dos plat, genoux souples. Tire la barre vers le nombril. Arrête si le dos s’arrondit.'],
+  ['Tractions', 'Dos', 4, 12, 150, 'Épaules basses avant de tirer. Monte le menton vers la barre, redescends en contrôlant. La machine assistée compte aussi.', 1],
+  ['Soulevé de terre', 'Dos', 4, 8, 180, 'Barre contre les tibias, dos plat. Pousse le sol avec les jambes. Arrête la série dès que le dos s’arrondit.'],
+  ['Développé épaules à la machine', 'Épaules', 8, 12, 120, 'Dos contre le dossier. Pousse vers le haut sans bloquer les coudes ni creuser le dos.'],
+  ['Développé militaire', 'Épaules', 6, 10, 150, 'Serre fessiers et abdos. Pousse la barre au-dessus de la tête sans cambrer.'],
+  ['Élévations latérales', 'Épaules', 12, 20, 75, 'Très léger. Monte les bras sur les côtés jusqu’à hauteur d’épaules, sans élan.'],
+  ['Face pull', 'Épaules', 12, 20, 75, 'Poulie à hauteur du visage. Tire la corde vers le front, coudes hauts et écartés.'],
+  ['Curl haltères', 'Bras', 8, 12, 75, 'Coudes collés au corps. Monte sans balancer le buste, redescends lentement.'],
+  ['Curl à la poulie', 'Bras', 10, 15, 75, 'Coudes fixes le long du corps. Garde la tension jusqu’en bas.'],
+  ['Extension triceps poulie', 'Bras', 10, 15, 75, 'Coudes collés au corps. Tends les bras vers le bas, remonte lentement.'],
+  ['Presse à cuisses', 'Jambes', 8, 12, 150, 'Pieds à largeur d’épaules. Descends tant que le bas du dos reste collé, pousse sans verrouiller les genoux.'],
+  ['Goblet squat', 'Jambes', 8, 12, 120, 'Tiens un haltère contre la poitrine. Descends comme pour t’asseoir, talons au sol, genoux dans l’axe des pieds.'],
+  ['Squat', 'Jambes', 6, 10, 180, 'Barre sur le haut du dos, sécurités réglées. Descends talons au sol et dos plat, remonte en poussant le sol.'],
+  ['Soulevé de terre roumain', 'Jambes', 8, 12, 150, 'Genoux souples. Recule les fesses, barre près des cuisses, dos plat. Remonte quand l’arrière des cuisses tire.'],
+  ['Leg extension', 'Jambes', 10, 15, 90, 'Genoux alignés avec l’axe de la machine. Tends les jambes sans à-coup, redescends lentement.'],
+  ['Leg curl', 'Jambes', 10, 15, 90, 'Genoux alignés avec l’axe de la machine. Ramène les talons vers les fesses, reviens lentement.'],
+  ['Hip thrust', 'Jambes', 8, 12, 120, 'Haut du dos sur le banc. Monte le bassin en serrant les fessiers, menton rentré.'],
+  ['Mollets debout', 'Jambes', 10, 20, 60, 'Monte sur la pointe des pieds, marque une pause, redescends lentement.'],
+  ['Crunch à la poulie', 'Abdos', 10, 15, 60, 'À genoux, enroule le buste vers le sol. Ce sont les abdos qui tirent, pas les bras.'],
+  ['Crunch', 'Abdos', 12, 20, 60, 'Décolle seulement les épaules en soufflant. Ne tire pas sur la nuque.', 1],
+  ['Relevé de genoux', 'Abdos', 8, 15, 60, 'Monte les genoux vers la poitrine sans te balancer, redescends lentement.', 1],
+].map(([n, m, lo, hi, rest, cue, bw]) => ({ n, m, lo, hi, rest, cue, bw: !!bw }));
 
 const PROGRAMS = {
+  a: { name: 'Découverte A', easy: true, main: ['Jambes'], list: ['Presse à cuisses', 'Développé assis à la machine', 'Tirage vertical', 'Leg curl', 'Crunch'] },
+  b: { name: 'Découverte B', easy: true, main: ['Jambes'], list: ['Goblet squat', 'Rowing à la poulie', 'Développé épaules à la machine', 'Hip thrust', 'Crunch'] },
   push: { name: 'Poussée', main: ['Pectoraux'], list: ['Développé couché', 'Développé incliné haltères', 'Développé militaire', 'Élévations latérales', 'Extension triceps poulie'] },
   pull: { name: 'Tirage', main: ['Dos'], list: ['Tirage vertical', 'Rowing barre', 'Face pull', 'Curl haltères', 'Relevé de genoux'] },
   legs: { name: 'Jambes', main: ['Jambes'], list: ['Squat', 'Soulevé de terre roumain', 'Presse à cuisses', 'Mollets debout', 'Crunch'] },
@@ -60,15 +65,15 @@ const METRICS = {
 
 // Changer ces quêtes change aussi l'XP des périodes passées.
 const DAILY_POOL = [
-  { label: 'Valider 12 séries', k: 'series', goal: 12, xp: 30 },
-  { label: 'Cumuler 100 répétitions', k: 'reps', goal: 100, xp: 30 },
+  { label: 'Valider 8 séries', k: 'series', goal: 8, xp: 30 },
+  { label: 'Cumuler 80 répétitions', k: 'reps', goal: 80, xp: 30 },
   { label: 'Travailler 3 groupes musculaires', k: 'muscles', goal: 3, xp: 30 },
   { label: 'Enchaîner 4 exercices', k: 'exos', goal: 4, xp: 30 },
 ];
 const QUESTS = {
   day: { name: 'Quotidiennes', num: dayNum, of: n => [{ label: 'Terminer une séance', k: 'seances', goal: 1, xp: 40 }, DAILY_POOL[n % 4], DAILY_POOL[(n + 1) % 4]] },
-  week: { name: 'Hebdomadaires', num: weekNum, of: n => [{ label: 'Terminer 3 séances', k: 'seances', goal: 3, xp: 150 }, { label: 'Travailler 5 groupes musculaires', k: 'muscles', goal: 5, xp: 100 }, n % 2 ? { label: 'Valider 45 séries', k: 'series', goal: 45, xp: 120 } : { label: 'Battre 2 records', k: 'records', goal: 2, xp: 120 }] },
-  month: { name: 'Mensuelles', num: monthNum, of: () => [{ label: 'Terminer 12 séances', k: 'seances', goal: 12, xp: 500 }, { label: 'Valider 180 séries', k: 'series', goal: 180, xp: 400 }, { label: 'Battre 5 records', k: 'records', goal: 5, xp: 300 }] },
+  week: { name: 'Hebdomadaires', num: weekNum, of: n => [{ label: 'Terminer 2 séances', k: 'seances', goal: 2, xp: 150 }, { label: 'Travailler 5 groupes musculaires', k: 'muscles', goal: 5, xp: 100 }, n % 2 ? { label: 'Valider 20 séries', k: 'series', goal: 20, xp: 120 } : { label: 'Battre 2 records', k: 'records', goal: 2, xp: 120 }] },
+  month: { name: 'Mensuelles', num: monthNum, of: () => [{ label: 'Terminer 8 séances', k: 'seances', goal: 8, xp: 500 }, { label: 'Valider 80 séries', k: 'series', goal: 80, xp: 400 }, { label: 'Battre 5 records', k: 'records', goal: 5, xp: 300 }] },
 };
 
 // Ajoute à chaque séance ses totaux, ses records et son XP
@@ -176,7 +181,8 @@ function chronicle(rich, sides, now) {
   let kills = 0, flame = 0, maxFlame = 0, shields = 0, boss;
   const first = events.length ? Math.min(cur, weekNum(events[0].t)) : cur;
   for (let w = first; w <= cur; w++) {
-    const hp = 360 + 15 * Math.min(kills, 8);
+    const hp = 200 + // deux séances de débutant suffisent
+      15 * Math.min(kills, 8);
     let dmg = 0, dead = false;
     for (const e of events) {
       if (weekNum(e.t) !== w) continue;
@@ -210,25 +216,51 @@ function levelOf(xp) {
   return { level, into: xp, need, rank, title: RANKS[rank][1] };
 }
 
-// Double progression : toutes les séries au maximum de reps => on augmente la charge, sinon +1 rep
-function suggest(name, rich, lo = 8, hi = 12) {
+const STEP = 2.5, round = kg => Math.max(0, Math.round(kg / STEP) * STEP);
+// Charge de la série suivante selon le ressenti : 1 facile, 2 bien, 3 trop dur
+const adjustLoad = (kg, f) => !kg ? 0 : f === 1 ? kg + STEP : f === 3 ? Math.min(Math.max(STEP, kg - STEP), Math.max(STEP, round(kg * .9))) : kg;
+
+// Double progression : toutes les séries au maximum de reps => on augmente la charge, sinon +1 rep.
+// « Trop dur » bloque toute hausse, et plus de deux semaines sans l'exercice allège de 10 %.
+function suggest(name, rich, lo = 8, hi = 12, sets = 3, now = Date.now()) {
   for (let i = rich.length - 1; i >= 0; i--) {
-    const sets = rich[i].ex.filter(e => e.n === name).flatMap(e => e.sets).filter(x => x.ok && x.r > 0);
-    if (!sets.length) continue;
-    const kg = Math.max(...sets.map(x => x.kg || 0)), r = Math.min(...sets.map(x => x.r));
-    if (kg && r >= hi) return { kg: kg + (kg < 20 ? 1 : 2.5), r: lo, n: sets.length, up: true };
-    return { kg, r: kg ? Math.min(hi, r + 1) : r + 1, n: sets.length };
+    const done = rich[i].ex.filter(e => e.n === name).flatMap(e => e.sets).filter(x => x.ok && x.r > 0);
+    if (!done.length) continue;
+    const n = done.length, max = Math.max(...done.map(x => x.kg || 0)), r = Math.min(...done.map(x => x.r));
+    if (max && dayNum(now) - dayNum(rich[i].t) > 14) return { kg: Math.min(max, Math.max(STEP, round(max * .9))), r: lo, n, why: 'Charge allégée après ta pause.' };
+    if (done.some(x => x.f === 3)) return { kg: done.at(-1).kg || 0, r: Math.max(1, Math.min(r, hi)), n, why: 'Même niveau que la dernière fois, qui était dure.' };
+    if (max && r >= hi) return { kg: max + STEP, r: lo, n, why: 'Charge augmentée : tu as réussi toutes tes répétitions.' };
+    return { kg: max, r: max ? Math.min(hi, r + 1) : r + 1, n };
   }
-  return { kg: 0, r: lo, n: 3 };
+  return { kg: 0, r: lo, n: sets };
 }
 
-function exoFrom(name, rich, muscle) {
+// Débutant : 10 répétitions ou plus, 2 séries par exercice, 3 à partir de la 9e séance
+function exoFrom(name, rich, muscle, easy = false) {
   const d = EXOS.find(e => e.n === name) || { m: muscle, lo: 8, hi: 12, rest: 90 };
-  const p = suggest(name, rich, d.lo, d.hi);
-  return { n: name, m: d.m, rest: d.rest, hint: p.up ? 'Charge augmentée : toutes tes séries étaient au maximum.' : '', sets: Array.from({ length: p.n }, () => ({ kg: p.kg, r: p.r, ok: false })) };
+  const p = suggest(name, rich, easy ? Math.max(10, d.lo) : d.lo, easy ? Math.max(12, d.hi) : d.hi, easy ? 2 : 3);
+  const n = easy ? (rich.length >= 8 ? 3 : 2) : p.n;
+  return { n: name, m: d.m, rest: d.rest, hint: p.why || '', sets: Array.from({ length: n }, () => ({ kg: p.kg, r: p.r, ok: false })) };
+}
+// 5 min d'échauffement, puis 40 s par série et le repos
+const minutes = ex => Math.round((300 + ex.reduce((a, e) => a + e.sets.length * (40 + e.rest), 0)) / 300) * 5;
+
+// Prochaine série à faire à partir d'une position, en revenant au début si besoin
+function nextSet(ex, from = 0) {
+  for (let k = 0; k < ex.length; k++) {
+    const i = (from + k) % ex.length, j = ex[i].skip ? -1 : ex[i].sets.findIndex(s => !s.ok);
+    if (j >= 0) return [i, j];
+  }
+  return null;
 }
 
-function recommend(rich, now) {
+function recommend(rich, now, easy = false) {
+  if (easy) {
+    const last = rich.findLast(s => [PROGRAMS.a.name, PROGRAMS.b.name].includes(s.name)), key = last?.name === PROGRAMS.a.name ? 'b' : 'a';
+    const gap = rich.length ? dayNum(now) - dayNum(rich.at(-1).t) : Infinity;
+    if (gap < 2) return { key, rest: true, why: gap < 1 ? 'Bravo, séance faite aujourd’hui. Tes muscles progressent pendant le repos.' : 'Dernière séance hier. Un jour de repos, et tu reviens plus fort.' };
+    return { key, rest: false, why: rich.length ? 'Tout le corps, sans te presser. Deux ou trois séances par semaine suffisent.' : 'Des mouvements simples pour tout le corps. L’app te guide série par série.' };
+  }
   const today = dayNum(now), days = new Set(rich.map(s => dayNum(s.t)));
   const last = {};
   for (const s of rich) for (const m of s.muscles) last[m] = dayNum(s.t);
@@ -243,4 +275,4 @@ function recommend(rich, now) {
   return { key, rest: false, why: a === Infinity ? `Pas encore de séance ${m} dans ton historique.` : `${PROGRAMS[key].main[0]} : dernier travail il y a ${a} jours.` };
 }
 
-if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, drop, distance, pointAt, heading, SIDES, sideId };
+if (typeof module !== 'undefined') module.exports = { MUSCLES, EXOS, PROGRAMS, QUESTS, dayNum, weekNum, dayKey, enrich, questState, chronicle, levelOf, suggest, exoFrom, recommend, adjustLoad, nextSet, minutes, drop, distance, pointAt, heading, SIDES, sideId };
